@@ -81,9 +81,15 @@ function Take({ recording, me, canRemove, onRemove, onChange }: { recording: Rec
   const [url, setUrl] = useState('')
   const [at, setAt] = useState(0)
   const [body, setBody] = useState('')
+  const jump = useRef(0)
 
   async function open() {
     try { setUrl((await api<{ url: string }>(`/api/recordings/${recording.id}`, 'GET')).url) } catch (error) { fail(error) }
+  }
+  // A timestamp tapped before playback starts the take from there.
+  function seek(seconds: number) {
+    if (audio.current) audio.current.currentTime = seconds
+    else { jump.current = seconds; void open() }
   }
   async function comment(e: React.FormEvent) {
     e.preventDefault()
@@ -99,9 +105,12 @@ function Take({ recording, me, canRemove, onRemove, onChange }: { recording: Rec
         {canRemove && <Button variant="ghost" onClick={onRemove}>{t('remove')}</Button>}
       </div>
       {url
-        ? <audio ref={audio} controls autoPlay src={url} onTimeUpdate={(e) => setAt(Math.floor(e.currentTarget.currentTime))} />
+        // The moment is fixed once typing starts: the take keeps playing meanwhile.
+        ? <audio ref={audio} controls autoPlay src={url}
+          onLoadedMetadata={(e) => { if (jump.current) e.currentTarget.currentTime = jump.current; jump.current = 0 }}
+          onTimeUpdate={(e) => { if (!body) setAt(Math.floor(e.currentTarget.currentTime)) }} />
         : <Button variant="ghost" onClick={open}>▶ {t('play')}</Button>}
-      <CommentList comments={recording.recording_comments} onSeek={(s) => { if (audio.current) audio.current.currentTime = s }} />
+      <CommentList comments={recording.recording_comments} onSeek={seek} />
       {url && (
         <form className="row say" onSubmit={comment}>
           <b>{clock(at)}</b>

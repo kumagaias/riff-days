@@ -7,6 +7,7 @@ import { must, useLoad } from '@/components/data'
 import { Loaded } from '@/components/list'
 import { useApp } from '@/components/providers'
 import { SessionView } from '@/components/session-board/view'
+import { Button } from '@/components/ui'
 import { backend } from '@/lib/backend'
 import { guestSecret, NAME_MAX, type BoardData, type SongVote } from '@/lib/domain/board'
 import type { Availability } from '@/lib/domain/poll'
@@ -19,7 +20,7 @@ export default function GuestBoard() {
   const state = useLoad(() => must<BoardData>(backend().rpc('board', { p_token: token, p_secret: guestSecret(window.localStorage) })), [token])
   const name = typed ?? state.data?.me?.name ?? ''
 
-  async function send(dates: Record<string, Availability>, songs: Record<string, SongVote>) {
+  async function send(dates: Record<string, Availability>, songs: Record<string, Partial<SongVote>>) {
     if (!name.trim()) { toast('needName'); document.getElementById('guest-name')?.focus(); return }
     try {
       await must(backend().rpc('guest_answer', {
@@ -33,8 +34,9 @@ export default function GuestBoard() {
     <>
       <Header />
       <main>
-        {state.error
+        {(state.error as { message?: string } | undefined)?.message === 'LINK_INVALID'
           ? <><h1>{t('linkDead')}</h1><Link href="/">{t('home')}</Link></>
+          : state.error && !state.data ? <><p className="warn">{t('errGeneric')}</p><Button onClick={state.reload}>{t('retry')}</Button></>
           : (
             <Loaded state={state}>
               {(data) => (

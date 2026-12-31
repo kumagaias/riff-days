@@ -11,7 +11,8 @@ const PARTS: { part: Part; key: 'partOk' | 'partPractice' | 'partNo' }[] = [
 /** Song candidates: who wants it, and whether each person can play their part. */
 export function Songs({ data, onVote, extra }: {
   data: BoardData
-  onVote: (songId: string, vote: SongVote) => void
+  /** Only the field that was tapped, so quick taps cannot overwrite each other. */
+  onVote: (songId: string, vote: Partial<SongVote>) => void
   extra?: (song: BoardSong) => ReactNode
 }) {
   const { t } = useApp()
@@ -19,8 +20,7 @@ export function Songs({ data, onVote, extra }: {
   return (
     <ol className="list set">
       {rankSongs(data.songs).map((song) => {
-        const mine = data.me?.songs[song.id] ?? { want: false, part: 'practice' as Part }
-        const voted = Boolean(data.me?.songs[song.id])
+        const mine: SongVote = data.me?.songs[song.id] ?? { want: false, part: null }
         return (
           <li key={song.id}>
             <span>
@@ -29,9 +29,9 @@ export function Songs({ data, onVote, extra }: {
               {song.url && <a href={song.url} target="_blank" rel="noopener noreferrer">{t('listen')}</a>}
               <span className="muted tally">{t('wantCount')} {song.want} ／ {t('partOk')} {song.ok}・{t('partPractice')} {song.practice}・{t('partNo')} {song.no}</span>
               <span className="row">
-                <Button variant="ghost" aria-pressed={mine.want} onClick={() => onVote(song.id, { ...mine, want: !mine.want })}>♥ {t('want')}</Button>
+                <Button variant="ghost" aria-pressed={mine.want} onClick={() => onVote(song.id, { want: !mine.want })}>♥ {t('want')}</Button>
                 {PARTS.map((p) => (
-                  <Button key={p.part} variant="ghost" aria-pressed={voted && mine.part === p.part} onClick={() => onVote(song.id, { ...mine, part: p.part })}>{t(p.key)}</Button>
+                  <Button key={p.part} variant="ghost" aria-pressed={mine.part === p.part} onClick={() => onVote(song.id, { part: p.part })}>{t(p.key)}</Button>
                 ))}
                 {extra?.(song)}
               </span>

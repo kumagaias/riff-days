@@ -1,7 +1,7 @@
 import type { Availability } from './poll'
 
 export type Part = 'ok' | 'practice' | 'no'
-export type SongVote = { want: boolean; part: Part }
+export type SongVote = { want: boolean; part: Part | null }
 export type BoardSlot = {
   id: string; poll_id: string; poll: string; starts_at: string; ends_at: string; place: string
   answers: { name: string; a: Availability; guest: boolean }[]

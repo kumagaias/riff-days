@@ -116,6 +116,34 @@ test('a member can change their own song vote by upsert, and only their own', as
   await denied(vote(true, outsider.id).select())
 })
 
+test('review fixes: wanting is not playing, past dates leave, only admins replace the link', async () => {
+  const fresh = await must(owner.db.rpc('create_board_link', { p_band: band }))
+  const secret = 'h'.repeat(64)
+  await must(owner.db.from('song_candidates').insert({ band_id: band, title: 'Second', proposed_by: owner.id }))
+  const other = (await must(anon.rpc('board', { p_token: fresh }))).songs.find((s) => s.title === 'Second')
+  const vote = (v) => must(anon.rpc('guest_answer', { p_token: fresh, p_secret: secret, p_name: 'Hana', p_songs: { [other.id]: v } }))
+  const mine = async () => (await must(anon.rpc('board', { p_token: fresh, p_secret: secret }))).me.songs[other.id]
+  await vote({ want: true })
+  assert.deepEqual(await mine(), { want: true, part: null })
+  await vote({ part: 'ok' })
+  assert.deepEqual(await mine(), { want: true, part: 'ok' })
+  const poll = await must(owner.db.from('polls').insert({ band_id: band, title: 'old' }).select().single())
+  await must(owner.db.from('poll_slots').insert({ poll_id: poll.id, starts_at: '2020-01-01T10:00:00Z', ends_at: '2020-01-01T12:00:00Z', place: '' }))
+  assert.ok((await must(anon.rpc('board', { p_token: fresh }))).slots.every((s) => s.starts_at > '2021'))
+  await denied(outsider.db.rpc('create_board_link', { p_band: band }))
+})
+
+test('deleting a recording does not hand back the daily upload allowance', async () => {
+  const reserve = () => owner.db.rpc('reserve_recording', { p_band: band, p_title: 'big', p_type: 'audio/x-wav', p_size: 52428800 })
+  let refused = 0
+  for (let i = 0; i < 12 && !refused; i++) {
+    const { data, error } = await reserve()
+    if (error) refused = i
+    else await must(owner.db.from('recordings').delete().eq('id', data[0].id))
+  }
+  assert.ok(refused > 0 && refused <= 10)
+})
+
 test('recording limits and types are enforced, and keys cannot be chosen', async () => {
   const reserve = (p_type, p_size) => owner.db.rpc('reserve_recording', { p_band: band, p_title: 't', p_type, p_size })
   await denied(reserve('text/html', 10))

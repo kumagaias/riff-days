@@ -12,6 +12,7 @@ import { Loaded } from '../list'
 import { useApp } from '../providers'
 import { useSession } from '../session'
 import { Button } from '../ui'
+import { Guests } from './guests'
 import { Recordings } from './recordings'
 import { StudioPicker } from './studios'
 import { SessionView } from './view'
@@ -29,14 +30,17 @@ export function MemberBoard() {
   }
   const answer = (slotId: string, availability: Availability) => run(() => must(backend().from('poll_votes')
     .upsert({ slot_id: slotId, user_id: profile.id, availability }, { onConflict: 'slot_id,user_id' })))
-  const vote = (songId: string, v: SongVote) => run(() => must(backend().from('candidate_votes')
-    .upsert({ candidate_id: songId, user_id: profile.id, want: v.want, part: v.part }, { onConflict: 'candidate_id,user_id' })))
+  const vote = (songId: string, v: Partial<SongVote>) => run(() => must(backend().from('candidate_votes')
+    .upsert({ candidate_id: songId, user_id: profile.id, ...v }, { onConflict: 'candidate_id,user_id' })))
 
   async function addDate(v: Values) {
     return run(async () => {
       const starts_at = zonedToUtc(String(v.start), profile.timezone)
       const ends_at = zonedToUtc(String(v.end), profile.timezone)
-      const poll_id = state.data?.slots[0]?.poll_id
+      if (ends_at <= starts_at) throw { code: '23514' }
+      const open = await must<{ id: string }[]>(backend().from('polls').select('id')
+        .eq('band_id', band.id).eq('status', 'OPEN').eq('event_type', 'REHEARSAL').limit(1))
+      const poll_id = open[0]?.id
         ?? (await must<{ id: string }>(backend().from('polls').insert({ band_id: band.id, title: t('nextSession') }).select().single())).id
       await must(backend().from('poll_slots').insert({ poll_id, starts_at, ends_at, place: '' }))
     })
@@ -64,10 +68,11 @@ export function MemberBoard() {
   return (
     <>
       <div className="share">
-        <Button onClick={share}>{t('makeLink')}</Button>
+        {admin && <Button onClick={share}>{t('makeLink')}</Button>}
         {admin && <Button variant="ghost" onClick={stopSharing}>{t('stopLink')}</Button>}
-        <p className="muted">{t('linkNote')}</p>
+        <p className="muted">{t(admin ? 'linkNote' : 'linkAdminOnly')}</p>
         {link && <label className="field wide"><span>{t('linkLabel2')}</span><input className="control" readOnly value={link} onFocus={(e) => e.target.select()} /></label>}
+        {admin && <Guests bandId={band.id} onChange={state.reload} />}
       </div>
       <Loaded state={state}>
         {(data) => (

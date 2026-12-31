@@ -35,18 +35,18 @@ export default function Demo() {
     me: { ...d.me!, dates: { ...d.me!.dates, [id]: a } },
     slots: d.slots.map((s) => (s.id === id ? { ...s, answers: [...s.answers.filter((p) => p.name !== 'You'), { name: 'You', a, guest: true }] } : s)),
   }))
-  const vote = (id: string, v: SongVote) => setData((d) => {
+  const vote = (id: string, change: Partial<SongVote>) => setData((d) => {
     const before = d.me!.songs[id]
-    const add = (key: string, was: boolean, is: boolean) => (s: number, k: string) => (k === key ? s + Number(is) - Number(was) : s)
+    const v: SongVote = { want: false, part: null, ...before, ...change }
     return {
       ...d,
       me: { ...d.me!, songs: { ...d.me!.songs, [id]: v } },
       songs: d.songs.map((s) => (s.id !== id ? s : {
         ...s,
-        want: add('want', Boolean(before?.want), v.want)(s.want, 'want'),
-        ok: add(v.part, before?.part === 'ok', v.part === 'ok')(s.ok, 'ok'),
-        practice: add(v.part, before?.part === 'practice', v.part === 'practice')(s.practice, 'practice'),
-        no: add(v.part, before?.part === 'no', v.part === 'no')(s.no, 'no'),
+        want: s.want + Number(v.want) - Number(Boolean(before?.want)),
+        ok: s.ok + Number(v.part === 'ok') - Number(before?.part === 'ok'),
+        practice: s.practice + Number(v.part === 'practice') - Number(before?.part === 'practice'),
+        no: s.no + Number(v.part === 'no') - Number(before?.part === 'no'),
       })),
     }
   })

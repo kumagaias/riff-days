@@ -164,7 +164,7 @@ try {
     if (/Family dinner|Desk lamp|e2e-a-/.test(html)) problems.push('PRIVACY guest board leaks private data')
     await shot(guest, '07-guest')
     await a.reload()
-    await a.getByText('Guest G').waitFor()
+    await a.locator('.who').getByText('Guest G').waitFor()
     await shot(a, '08-next-session')
     await guest.context().close()
   })

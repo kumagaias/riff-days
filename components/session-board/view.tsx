@@ -24,7 +24,7 @@ export function SessionView({ data, timezone, onAnswer, onVote, slotExtra, songE
   data: BoardData
   timezone: string
   onAnswer: (slotId: string, a: Availability) => void
-  onVote: (songId: string, vote: SongVote) => void
+  onVote: (songId: string, vote: Partial<SongVote>) => void
   slotExtra?: (slot: BoardSlot) => ReactNode
   songExtra?: (song: BoardSong) => ReactNode
   dateFooter?: ReactNode

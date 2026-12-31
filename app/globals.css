@@ -47,6 +47,8 @@ main { max-width: 720px; margin: 0 auto; padding: 28px 16px 104px; display: grid
 .select li button { width: 100%; min-height: 44px; text-align: left; background: none; border: 0; color: var(--text); font: inherit; padding: 6px 10px; cursor: pointer; }
 .select li[aria-selected='true'] button { background: var(--text); color: var(--field); }
 summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+summary::after { content: '▾'; margin-left: 8px; color: var(--accent); }
+details[open] > summary::after { content: '▴'; }
 /* Next session */
 .next { margin: 0; background: var(--text); color: var(--bg); padding: 16px; display: grid; gap: 2px; }
 .next strong { font-family: var(--display); font-size: 1.9rem; line-height: 1.25; }

@@ -34,6 +34,7 @@ beforeEach(() => {
     user: { id: 'u1', name: 'Aki' }, error: null, rpc: { board: { ...data, me: null }, member_board: data, create_board_link: 'tok123' },
     tables: {
       ...tables(),
+      board_guests: [{ id: 'g1', name: 'Dup' }],
       band_studios: [{ id: 'st', name: 'Kite', station: 'Shimokita', url: 'https://example.com/book', note: '' }],
       recordings: [{ id: 'r1', title: 'take 1', ready: true, uploaded_by: 'u1', recording_comments: [{ id: 'k', user_id: 'u1', at_seconds: 83, body: 'rushing', profiles: { display_name: 'Ben' } }] }],
     },
@@ -65,6 +66,22 @@ describe('next session', () => {
     expect(called('rpc.guest_answer')[0]!.args[0]).toMatchObject({ p_token: 'tok', p_name: 'Cy', p_dates: { d1: 'yes' } })
     expect(called('rpc.guest_answer')).toHaveLength(2)
     await shown('Recordings are for band members.')
+    await press('♥ I want it')
+    expect(called('rpc.guest_answer')[2]!.args[0]).toMatchObject({ p_songs: { c1: { want: true } } })
+  })
+
+  it('a failed load offers a retry, and only a dead link says so', async () => {
+    const { default: Guest } = await import('@/app/s/[token]/page')
+    state.error = { message: 'network' }
+    render(<Providers><Guest /></Providers>)
+    await shown('Try again')
+    state.error = null
+    await press('Try again')
+    await shown('Night Shift Echo')
+    cleanup()
+    state.error = { message: 'LINK_INVALID' }
+    render(<Providers><Guest /></Providers>)
+    await shown('This link no longer works.')
   })
 
   it('members answer, confirm a date, book a studio, pick songs, share and comment', async () => {
@@ -84,10 +101,25 @@ describe('next session', () => {
     await press('Create answer link'); await press('Confirm')
     expect((screen.getByLabelText(/Link to paste/) as HTMLInputElement).value).toContain('/s/tok123')
     await press('Stop the link'); await press('Confirm')
-    await press('▶ Play')
+    await press('1:23')
+    await waitFor(() => expect(document.querySelector('audio')).not.toBeNull())
+    Object.defineProperty(document.querySelector('audio')!, 'currentTime', { configurable: true, writable: true, value: 0 })
+    fireEvent.loadedMetadata(document.querySelector('audio')!)
+    expect(document.querySelector('audio')!.currentTime).toBe(83)
+    const player = document.querySelector('audio')!
+    let position = 83
+    Object.defineProperty(player, 'currentTime', { configurable: true, get: () => position, set: (v: number) => { position = v } })
+    await act(async () => { fireEvent.timeUpdate(player) })
     fill('Comment at this moment', 'nice')
+    position = 95
+    await act(async () => { fireEvent.timeUpdate(player) })
+    expect(player.parentElement!.querySelector('form b')!.textContent).toBe('1:23')
     await act(async () => { fireEvent.submit(screen.getByLabelText('Comment at this moment').closest('form')!) })
     await press('1:23')
+    await act(async () => { const list = screen.getByText('Guests who answered').closest('details')!; list.open = true; fireEvent(list, new Event('toggle')) })
+    await act(async () => { fireEvent.click(screen.getByText('Dup').closest('li')!.querySelector('button')!) })
+    await press('Confirm')
+    expect(called('board_guests.delete').length).toBeGreaterThan(0)
     await act(async () => { fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [new File(['abc'], 'take.mp3', { type: 'audio/mpeg' })] } }) })
     await waitFor(() => expect(fetcher).toHaveBeenCalledWith('https://put', expect.anything()))
     for (const name of ['poll_votes.upsert', 'rpc.confirm_poll', 'candidate_votes.upsert', 'song_candidates.update', 'events.update', 'poll_slots.insert', 'song_candidates.insert', 'rpc.create_board_link', 'rpc.revoke_board_link', 'recording_comments.insert']) {
