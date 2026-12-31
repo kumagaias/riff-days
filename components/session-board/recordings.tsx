@@ -1,0 +1,127 @@
+'use client'
+import { useRef, useState } from 'react'
+import { backend } from '@/lib/backend'
+import { clock } from '@/lib/domain/board'
+import { must, useLoad } from '../data'
+import { Loaded } from '../list'
+import { useApp } from '../providers'
+import { useSession } from '../session'
+import { Button } from '../ui'
+
+export type Comment = { id: string; user_id: string; at_seconds: number; body: string; profiles?: { display_name: string } | null }
+type Recording = { id: string; title: string; ready: boolean; uploaded_by: string | null; recording_comments: Comment[] }
+
+async function api<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const { data } = await backend().auth.getSession()
+  const res = await fetch(path, {
+    method, headers: { authorization: `Bearer ${data.session?.access_token ?? ''}` }, body: body ? JSON.stringify(body) : undefined,
+  })
+  const json = (await res.json()) as T & { code?: string }
+  if (!res.ok) throw { message: json.code }
+  return json
+}
+
+/** Members only: upload a take, play it, and pin comments to a moment. */
+export function Recordings({ bandId, admin }: { bandId: string; admin: boolean }) {
+  const { t, toast, fail, confirm } = useApp()
+  const { profile } = useSession()
+  const [busy, setBusy] = useState(false)
+  const state = useLoad(() => must<Recording[]>(backend().from('recordings')
+    .select('id, title, ready, uploaded_by, recording_comments(id, user_id, at_seconds, body, profiles(display_name))')
+    .eq('band_id', bandId).eq('ready', true).order('created_at', { ascending: false }).limit(20)), [bandId])
+
+  async function upload(file: File) {
+    setBusy(true)
+    let pending = ''
+    try {
+      const type = file.type || 'audio/mpeg'
+      const { id, uploadUrl } = await api<{ id: string; uploadUrl: string }>('/api/recordings', 'POST',
+        { bandId, title: file.name.replace(/\.[^.]+$/, '').slice(0, 120) || 'take', type, size: file.size })
+      pending = id
+      const put = await fetch(uploadUrl, { method: 'PUT', headers: { 'content-type': type }, body: file })
+      if (!put.ok) throw { message: 'UPLOAD_MISSING' }
+      await api(`/api/recordings/${id}`, 'POST')
+      toast('saved'); state.reload()
+    } catch (error) {
+      // A reservation that never received its file would still count against the band's space.
+      if (pending) await api(`/api/recordings/${pending}`, 'DELETE').catch(() => {})
+      fail(error)
+    } finally { setBusy(false) }
+  }
+  async function remove(id: string) {
+    if (!(await confirm(t('confirmRemove')))) return
+    try { await api(`/api/recordings/${id}`, 'DELETE'); state.reload() } catch (error) { fail(error) }
+  }
+
+  return (
+    <>
+      <label className="btn primary upload">
+        {busy ? t('loading') : t('uploadRecording')}
+        <input type="file" accept="audio/*" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file) }} />
+      </label>
+      <p className="muted">{t('recordingNote')}</p>
+      <Loaded state={state}>
+        {(list) => (
+          <>
+            {list.map((r) => (
+              <Take key={r.id} recording={r} me={profile.id} canRemove={admin || r.uploaded_by === profile.id}
+                onRemove={() => remove(r.id)} onChange={state.reload} />
+            ))}
+            {!list.length && <p className="muted">{t('empty')}</p>}
+          </>
+        )}
+      </Loaded>
+    </>
+  )
+}
+
+function Take({ recording, me, canRemove, onRemove, onChange }: { recording: Recording; me: string; canRemove: boolean; onRemove: () => void; onChange: () => void }) {
+  const { t, fail } = useApp()
+  const audio = useRef<HTMLAudioElement>(null)
+  const [url, setUrl] = useState('')
+  const [at, setAt] = useState(0)
+  const [body, setBody] = useState('')
+
+  async function open() {
+    try { setUrl((await api<{ url: string }>(`/api/recordings/${recording.id}`, 'GET')).url) } catch (error) { fail(error) }
+  }
+  async function comment(e: React.FormEvent) {
+    e.preventDefault()
+    try {
+      await must(backend().from('recording_comments').insert({ recording_id: recording.id, user_id: me, at_seconds: at, body: body.trim() }))
+      setBody(''); onChange()
+    } catch (error) { fail(error) }
+  }
+  return (
+    <article className="take">
+      <div className="row between">
+        <h3>{recording.title}</h3>
+        {canRemove && <Button variant="ghost" onClick={onRemove}>{t('remove')}</Button>}
+      </div>
+      {url
+        ? <audio ref={audio} controls autoPlay src={url} onTimeUpdate={(e) => setAt(Math.floor(e.currentTarget.currentTime))} />
+        : <Button variant="ghost" onClick={open}>▶ {t('play')}</Button>}
+      <CommentList comments={recording.recording_comments} onSeek={(s) => { if (audio.current) audio.current.currentTime = s }} />
+      {url && (
+        <form className="row say" onSubmit={comment}>
+          <b>{clock(at)}</b>
+          <input className="control" required maxLength={500} value={body} onChange={(e) => setBody(e.target.value)} aria-label={t('commentHere')} placeholder={t('commentHere')} />
+          <Button type="submit">{t('add')}</Button>
+        </form>
+      )}
+    </article>
+  )
+}
+
+export function CommentList({ comments, onSeek }: { comments: Comment[]; onSeek?: (seconds: number) => void }) {
+  return (
+    <ul className="list">
+      {[...comments].sort((a, b) => a.at_seconds - b.at_seconds).map((c) => (
+        <li key={c.id}>
+          <button type="button" className="time" onClick={() => onSeek?.(c.at_seconds)}>{clock(c.at_seconds)}</button>
+          <span>{c.body} <span className="muted">{c.profiles?.display_name}</span></span>
+        </li>
+      ))}
+    </ul>
+  )
+}

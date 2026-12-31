@@ -1,0 +1,7 @@
+misconfigurations:
+  - id: AWS-0132
+    paths:
+      - "infra/modules/recordings/main.tf"
+      - "modules/recordings/main.tf"
+      - "main.tf"
+    statement: owner-approved, no paid CMK (global AGENTS.md); SSE-S3 is enabled

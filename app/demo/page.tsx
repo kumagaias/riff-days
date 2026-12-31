@@ -1,61 +1,74 @@
 'use client'
+import Link from 'next/link'
 import { useState } from 'react'
 import { Header } from '@/components/brand'
 import { useApp } from '@/components/providers'
-import { Stage } from '@/components/stage'
-import { Metronome, Tuner } from '@/components/tools'
-import { Button, Card } from '@/components/ui'
-import { mmss, move, totalSeconds } from '@/lib/domain/setlist'
-import { overlaps } from '@/lib/domain/time'
+import { CommentList } from '@/components/session-board/recordings'
+import { SessionView } from '@/components/session-board/view'
+import type { BoardData, SongVote } from '@/lib/domain/board'
+import type { Availability } from '@/lib/domain/poll'
 
-// Fictional band and lyrics written for this demo.
-const SONGS = [
-  { title: 'Last Train Chorus', kind: 'SONG', duration_seconds: 252, lyrics: '[G]Desk lamp off, the [D]office sleeps\n[Em]I still hum the [C]part we keep', notes: 'Intro x4' },
-  { title: 'MC', kind: 'MC', duration_seconds: 75, lyrics: 'Thanks for coming on a weeknight.', notes: '' },
-  { title: 'Saturday Window', kind: 'SONG', duration_seconds: 228, lyrics: '[A]Open up the [E]window wide\n[F#m]Saturday is [D]on our side', notes: '' },
+const answers = (a: Availability, b: Availability, c: Availability) => [
+  { name: 'Aki', a, guest: false }, { name: 'Ben', a: b, guest: false }, { name: 'Cy', a: c, guest: true },
 ]
-const PRACTICE = { starts_at: '2027-02-13T10:00:00Z', ends_at: '2027-02-13T12:00:00Z' }
-const OTHER_BAND = { starts_at: '2027-02-13T11:00:00Z', ends_at: '2027-02-13T13:00:00Z' }
+// A fictional band and fictional songs.
+const START: BoardData = {
+  band: 'Night Shift Echo',
+  next: null,
+  slots: [
+    { id: 'd1', poll_id: 'p', poll: '', starts_at: '2027-02-13T10:00:00Z', ends_at: '2027-02-13T12:00:00Z', place: '', answers: answers('yes', 'yes', 'maybe') },
+    { id: 'd2', poll_id: 'p', poll: '', starts_at: '2027-02-20T10:00:00Z', ends_at: '2027-02-20T12:00:00Z', place: '', answers: answers('yes', 'no', 'yes') },
+  ],
+  songs: [
+    { id: 's1', title: 'Paper Lantern Road', artist: 'The Imaginary Commuters', url: '', chosen: false, want: 2, ok: 2, practice: 1, no: 0 },
+    { id: 's2', title: 'Saturday Window', artist: 'Night Shift Echo', url: '', chosen: false, want: 3, ok: 1, practice: 2, no: 0 },
+  ],
+  me: { name: 'You', dates: {}, songs: {} },
+}
 
 export default function Demo() {
   const { t, locale } = useApp()
-  const [items, setItems] = useState(SONGS)
-  const [perform, setPerform] = useState(false)
-  const slot = 600
-  const left = slot - totalSeconds(items, true)
+  const [data, setData] = useState(START)
+
+  const answer = (id: string, a: Availability) => setData((d) => ({
+    ...d,
+    me: { ...d.me!, dates: { ...d.me!.dates, [id]: a } },
+    slots: d.slots.map((s) => (s.id === id ? { ...s, answers: [...s.answers.filter((p) => p.name !== 'You'), { name: 'You', a, guest: true }] } : s)),
+  }))
+  const vote = (id: string, v: SongVote) => setData((d) => {
+    const before = d.me!.songs[id]
+    const add = (key: string, was: boolean, is: boolean) => (s: number, k: string) => (k === key ? s + Number(is) - Number(was) : s)
+    return {
+      ...d,
+      me: { ...d.me!, songs: { ...d.me!.songs, [id]: v } },
+      songs: d.songs.map((s) => (s.id !== id ? s : {
+        ...s,
+        want: add('want', Boolean(before?.want), v.want)(s.want, 'want'),
+        ok: add(v.part, before?.part === 'ok', v.part === 'ok')(s.ok, 'ok'),
+        practice: add(v.part, before?.part === 'practice', v.part === 'practice')(s.practice, 'practice'),
+        no: add(v.part, before?.part === 'no', v.part === 'no')(s.no, 'no'),
+      })),
+    }
+  })
+
   return (
     <>
       <Header />
       <main>
-        <h1>{t('tryDemo')}</h1>
+        <h1>{data.band}</h1>
         <p className="muted">{t('demoNote')}</p>
-        <Card title={`${t('setlist')} — Night Shift Echo`}>
-          <p className={left < 0 ? 'warn' : 'good'}>{t('total')} {mmss(slot - left)} / {mmss(slot)} ・ {t(left < 0 ? 'over' : 'remaining')} {mmss(Math.abs(left))}</p>
-          <ul className="list">
-            {items.map((item, i) => (
-              <li key={item.title}>
-                <span>{i + 1}. {item.title} <span className="muted">{mmss(item.duration_seconds)}</span></span>
-                <span className="row">
-                  <Button variant="ghost" aria-label={t('up')} disabled={i === 0} onClick={() => setItems(move(items, i, -1))}>↑</Button>
-                  <Button variant="ghost" aria-label={t('down')} disabled={i === items.length - 1} onClick={() => setItems(move(items, i, 1))}>↓</Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Button variant="ghost" aria-pressed={perform} onClick={() => setPerform(!perform)}>{t('perform')}</Button>
-        </Card>
-        {perform && <Card><Stage items={items} /></Card>}
-        <Card title={t('calendar')}>
-          <p>{locale === 'ja' ? '2/13 19:00–21:00 Night Shift Echo 練習（候補）' : 'Feb 13, 19:00–21:00 Night Shift Echo practice (option)'}</p>
-          <p>{locale === 'ja' ? '2/13 20:00–22:00 別バンドの予定（あなただけに表示）' : 'Feb 13, 20:00–22:00 Your other band (only you see this)'}</p>
-          {overlaps(PRACTICE, OTHER_BAND) && <p className="warn">⚠ {t('conflict')}</p>}
-        </Card>
-        <Card title={t('aiMc')}>
-          <p className="muted">{t('sampleAi')}</p>
-          <p>{locale === 'ja' ? '平日の夜に来てくれてありがとう。次は土曜の朝に窓を開けたくて作った曲です。' : 'Thanks for coming on a weeknight. This next one is about opening the window on a Saturday.'}</p>
-        </Card>
-        <Tuner />
-        <Metronome />
+        <SessionView data={data} timezone="Asia/Tokyo" onAnswer={answer} onVote={vote}
+          recordings={
+            <article className="take">
+              <h3>{locale === 'ja' ? '1月の通し（例）' : 'January run-through (sample)'}</h3>
+              <p className="muted">{t('sampleAudio')}</p>
+              <CommentList comments={[
+                { id: 'c1', user_id: 'a', at_seconds: 83, body: locale === 'ja' ? 'サビの入り、走ってる' : 'Rushing into the chorus', profiles: { display_name: 'Ben' } },
+                { id: 'c2', user_id: 'b', at_seconds: 151, body: locale === 'ja' ? 'このハモリは残したい' : 'Keep this harmony', profiles: { display_name: 'Aki' } },
+              ]} />
+            </article>
+          } />
+        <p><Link className="btn primary" href="/auth">{t('startOwn')}</Link></p>
       </main>
     </>
   )

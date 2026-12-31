@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'riffdays', short_name: 'riffdays', start_url: '/app', display: 'standalone',
-    background_color: '#12141c', theme_color: '#12141c',
+    background_color: '#f1ecdf', theme_color: '#f1ecdf',
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
   }
 }

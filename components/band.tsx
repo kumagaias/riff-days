@@ -15,8 +15,8 @@ const Context = createContext<BandState | null>(null)
 export const useBand = () => useContext(Context)!
 
 const TABS: { path: string; key: Key }[] = [
-  { path: '', key: 'overview' }, { path: '/songs', key: 'songs' }, { path: '/rehearsals', key: 'rehearsals' },
-  { path: '/lives', key: 'lives' }, { path: '/members', key: 'members' }, { path: '/website', key: 'website' },
+  { path: '', key: 'nextSession' }, { path: '/lives', key: 'lives' }, { path: '/songs', key: 'songs' },
+  { path: '/members', key: 'members' }, { path: '/rehearsals', key: 'sessionHistory' }, { path: '/about', key: 'overview' }, { path: '/website', key: 'website' },
 ]
 
 export function BandRoom({ children }: { children: ReactNode }) {

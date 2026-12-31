@@ -39,15 +39,20 @@ describe('public screens', () => {
   it('landing, demo and offline', async () => {
     const { default: Landing } = await import('@/app/page')
     render(<Providers><Landing /></Providers>)
-    await shown("Your band's extra member.")
+    await shown('One link to your next rehearsal.')
     await press('日本語')
-    await shown('社会人バンドのための、もうひとりのメンバー。')
+    await shown('次のスタジオまで、リンク1本。')
     cleanup()
     window.localStorage.setItem('riffdays.locale', 'en')
     const { default: Demo } = await import('@/app/demo/page')
     render(<Providers><Demo /></Providers>)
-    await press('Move down')
-    await press('Stage view')
+    await press('Can come')
+    expect(screen.getAllByText(/You/).length).toBeGreaterThan(0)
+    await press('♥ I want it'); await press('Can play'); await press('With practice')
+    await shown('Rushing into the chorus')
+    cleanup()
+    const { Stage } = await import('@/components/stage')
+    render(<Providers><Stage items={[{ title: 'A', kind: 'SONG', lyrics: 'la', notes: '' }, { title: 'B', kind: 'SONG', lyrics: 'lo', notes: '' }]} /></Providers>)
     await press('Next →')
     await press('Larger')
     await press('Light/Dark')
@@ -177,7 +182,7 @@ describe('personal screens', () => {
 
 describe('band screens', () => {
   it('overview, songs and tasks', async () => {
-    const { default: Overview } = await import('@/app/app/bands/[id]/page')
+    const { default: Overview } = await import('@/app/app/bands/[id]/about/page')
     inBand(<Overview />)
     await shown('Count in')
     await submit('Save')

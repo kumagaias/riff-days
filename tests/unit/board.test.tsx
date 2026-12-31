@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { calls, state } from './fake'
+import { event, tables } from './fixtures'
+
+const nav = vi.hoisted(() => ({ path: '/app/bands/b1', params: { id: 'b1', token: 'tok' } }))
+vi.mock('@/lib/backend', async () => { const { fake } = await import('./fake'); return { backend: () => fake } })
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => nav.path, useParams: () => nav.params }))
+vi.mock('next/link', () => ({ default: ({ href, children, ...p }: { href: string; children: ReactNode }) => <a href={href} {...p}>{children}</a> }))
+
+import { BandRoom } from '@/components/band'
+import { Providers } from '@/components/providers'
+import { AppShell } from '@/components/session'
+import { bestDate, clock, guestSecret, rankSongs } from '@/lib/domain/board'
+
+const data = {
+  band: 'Night Shift Echo',
+  next: { id: 'e1', title: 't', starts_at: event.starts_at, ends_at: event.ends_at, venue: 'Kite', venue_url: 'https://example.com/', reservation: 'BOOKED' },
+  slots: [{ id: 'd1', poll_id: 'p1', poll: 'x', starts_at: event.starts_at, ends_at: event.ends_at, place: '', answers: [{ name: 'Ben', a: 'yes', guest: true }] }],
+  songs: [{ id: 'c1', title: 'Lantern', artist: 'Commuters', url: 'https://example.com/v', chosen: false, want: 1, ok: 1, practice: 0, no: 0 }],
+  me: { name: 'Aki', dates: {}, songs: {} },
+}
+const shown = (text: string | RegExp) => waitFor(() => expect(screen.getAllByText(text).length).toBeGreaterThan(0))
+const press = async (name: string | RegExp) => act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[0]!) })
+const fill = (label: string | RegExp, value: string) => fireEvent.change(screen.getAllByLabelText(label)[0]!, { target: { value } })
+const submit = async (name: string) => act(async () => { fireEvent.submit(screen.getAllByRole('button', { name })[0]!.closest('form')!) })
+const called = (name: string) => calls.filter((c) => c.name === name)
+
+beforeEach(() => {
+  calls.length = 0
+  Object.assign(state, {
+    user: { id: 'u1', name: 'Aki' }, error: null, rpc: { board: { ...data, me: null }, member_board: data, create_board_link: 'tok123' },
+    tables: {
+      ...tables(),
+      band_studios: [{ id: 'st', name: 'Kite', station: 'Shimokita', url: 'https://example.com/book', note: '' }],
+      recordings: [{ id: 'r1', title: 'take 1', ready: true, uploaded_by: 'u1', recording_comments: [{ id: 'k', user_id: 'u1', at_seconds: 83, body: 'rushing', profiles: { display_name: 'Ben' } }] }],
+    },
+  })
+  window.localStorage.setItem('riffdays.locale', 'en')
+})
+afterEach(() => { cleanup(); window.localStorage.clear(); vi.unstubAllGlobals() })
+
+describe('next session', () => {
+  it('ranks dates and songs, and formats positions', () => {
+    expect(bestDate([])).toBeNull()
+    expect(bestDate([{ ...data.slots[0]!, id: 'a', answers: [{ name: 'x', a: 'no', guest: false }] }, { ...data.slots[0]!, id: 'b', answers: [{ name: 'x', a: 'maybe', guest: false }] }] as never)).toBe('b')
+    const song = data.songs[0]!
+    expect(rankSongs([{ ...song, id: 'hard', no: 3 }, song, { ...song, id: 'picked', chosen: true, want: 0 }]).map((s) => s.id)).toEqual(['picked', 'c1', 'hard'])
+    expect(clock(83.9)).toBe('1:23')
+    const first = guestSecret(window.localStorage)
+    expect(first.length).toBeGreaterThanOrEqual(32)
+    expect(guestSecret(window.localStorage)).toBe(first)
+  })
+
+  it('a guest is asked for a name, then answers dates and songs', async () => {
+    const { default: Guest } = await import('@/app/s/[token]/page')
+    render(<Providers><Guest /></Providers>)
+    await shown('Night Shift Echo')
+    await press('Can come')
+    expect(called('rpc.guest_answer')).toHaveLength(0)
+    fill('Your name', 'Cy')
+    await press('Can come'); await press('Can play')
+    expect(called('rpc.guest_answer')[0]!.args[0]).toMatchObject({ p_token: 'tok', p_name: 'Cy', p_dates: { d1: 'yes' } })
+    expect(called('rpc.guest_answer')).toHaveLength(2)
+    await shown('Recordings are for band members.')
+  })
+
+  it('members answer, confirm a date, book a studio, pick songs, share and comment', async () => {
+    const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === 'https://put') return new Response('')
+      if (init?.method === 'GET') return Response.json({ url: 'https://get' })
+      return Response.json({ id: 'r2', uploadUrl: 'https://put' })
+    })
+    vi.stubGlobal('fetch', fetcher)
+    const { default: Page } = await import('@/app/app/bands/[id]/page')
+    render(<Providers><AppShell><BandRoom><Page /></BandRoom></AppShell></Providers>)
+    await shown('Lantern'); await shown('take 1')
+    await press('Can come'); await press('Pick this date'); await press('♥ I want it'); await press('Choose')
+    await press('Booked here')
+    fill('Starts', '2027-03-01T19:00'); fill('Ends', '2027-03-01T21:00'); await submit('Add option')
+    fill('Song title', 'New one'); await submit('Propose')
+    await press('Create answer link'); await press('Confirm')
+    expect((screen.getByLabelText(/Link to paste/) as HTMLInputElement).value).toContain('/s/tok123')
+    await press('Stop the link'); await press('Confirm')
+    await press('▶ Play')
+    fill('Comment at this moment', 'nice')
+    await act(async () => { fireEvent.submit(screen.getByLabelText('Comment at this moment').closest('form')!) })
+    await press('1:23')
+    await act(async () => { fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [new File(['abc'], 'take.mp3', { type: 'audio/mpeg' })] } }) })
+    await waitFor(() => expect(fetcher).toHaveBeenCalledWith('https://put', expect.anything()))
+    for (const name of ['poll_votes.upsert', 'rpc.confirm_poll', 'candidate_votes.upsert', 'song_candidates.update', 'events.update', 'poll_slots.insert', 'song_candidates.insert', 'rpc.create_board_link', 'rpc.revoke_board_link', 'recording_comments.insert']) {
+      expect(called(name).length, name).toBeGreaterThan(0)
+    }
+  })
+})

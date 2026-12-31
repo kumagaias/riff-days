@@ -2,12 +2,15 @@ import type { NextConfig } from 'next'
 
 const backend = process.env.AMPLIFY_BACKEND_URL ?? ''
 const dev = process.env.NODE_ENV !== 'production'
+// The recordings bucket; browsers upload and play through presigned URLs.
+const storage = process.env.RECORDINGS_ORIGIN ?? ''
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
-  `connect-src 'self' ${backend}${dev ? ' ws:' : ''}`,
+  `connect-src 'self' ${backend} ${storage}${dev ? ' ws:' : ''}`,
+  `media-src 'self' ${storage}`,
   'frame-src https://www.youtube-nocookie.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",
