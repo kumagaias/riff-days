@@ -24,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
     async generate(prompt) {
       const bedrock = createAmazonBedrock({ region: process.env.BEDROCK_REGION, credentialProvider: fromNodeProviderChain() })
       // ARN or plain id: the SDK takes either.
-      const { text } = await generateText({ model: bedrock(modelId), ...prompt, maxOutputTokens: 500, temperature: 0.7, maxRetries: 1, abortSignal: AbortSignal.timeout(20_000) })
+      const { text } = await generateText({ model: bedrock(modelId), ...prompt, maxOutputTokens: 500, temperature: 0.3, maxRetries: 1, abortSignal: AbortSignal.timeout(20_000) })
       return text
     },
     async complete(draftId, text, token) {
