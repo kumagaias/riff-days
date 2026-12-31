@@ -146,6 +146,7 @@ try {
     await shot(a, '07-poll')
     await a.getByRole('button', { name: 'Pick this date' }).click()
     await a.waitForURL(/\/app\/rehearsals\//)
+    await a.getByRole('heading', { level: 1, name: 'February practice' }).waitFor()
     await shot(a, '08-rehearsal')
     await a.goto(`${base}/app/calendar`)
     await a.getByText('Overlaps your plans').first().waitFor()

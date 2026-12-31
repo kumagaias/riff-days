@@ -8,6 +8,11 @@ band page, for amateur musicians who play in more than one band. Japanese and En
 Built on **AWS Amplify Gen 3**: Hosting (Next.js), managed PostgreSQL with row level security,
 managed auth, the generated Data API, and the Amazon Bedrock integration.
 
+Live: <https://riffdays.kumagaias.com> (try it without an account at `/demo`).
+
+Developed with a coding agent using the Amplify agent skill
+(`aws agent-toolkit add-skill --skill-name aws-amplify`) and `aws amplifygen3`.
+
 ## Run locally
 
 Needs Node 26, pnpm 10, Docker (or Finch) and an AWS CLI that has `aws amplifygen3`.

@@ -130,6 +130,15 @@ test('deleting app data works even when a song was played, and owners must hand 
   assert.deepEqual(item, { kind: 'OTHER', label: 'gone', song_id: null })
 })
 
+test('the owner can dissolve a band whose own song is in a setlist', async () => {
+  const id = must(await a.db.rpc('create_band', { p_name: 'short lived' }))
+  const song = must(await a.db.from('songs').insert({ owner_band_id: id, title: 'ours' }).select().single())
+  const gig = must(await a.db.from('events').insert({ band_id: id, type: 'LIVE', title: 'g', starts_at: '2027-05-01T10:00:00Z', ends_at: '2027-05-01T11:00:00Z' }).select().single())
+  must(await a.db.from('setlist_items').insert({ event_id: gig.id, position: 1, kind: 'SONG', song_id: song.id }))
+  must(await a.db.rpc('dissolve_band', { p_band: id }))
+  denied(await a.db.from('bands').select().eq('id', id))
+})
+
 test('public site exposes only the allowlisted snapshot and can be stopped', async () => {
   const slug = `x-${Date.now()}`
   must(await a.db.from('band_sites').insert({ band_id: bandX, slug, intro_en: 'hello' }))
