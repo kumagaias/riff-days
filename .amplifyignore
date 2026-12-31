@@ -1,0 +1,4 @@
+docs/hackathon/
+.secrets/
+coverage/
+tests/

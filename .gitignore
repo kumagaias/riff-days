@@ -1,0 +1,25 @@
+.env
+.env.*
+!.env.example
+!.env.op.example
+.DS_Store
+
+# local progress notes: never commit
+history/
+
+node_modules/
+.next/
+coverage/
+docs/hackathon/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+/.amplify/
+
+.secrets/
+/amplify.local.json
+
+# local Amplify state
+.secrets/
+amplify.local.json
+.amplify/

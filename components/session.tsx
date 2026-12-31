@@ -1,0 +1,80 @@
+'use client'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import { createContext, useContext, useEffect, type ReactNode } from 'react'
+import { backend } from '@/lib/backend'
+import { clearSets } from '@/lib/domain/offline'
+import type { Key } from '@/lib/i18n/dictionary'
+import type { Profile } from '@/lib/types'
+import { Header } from './brand'
+import { must, useLoad } from './data'
+import { useApp } from './providers'
+import { Button, Loading } from './ui'
+
+type Session = { profile: Profile; reloadProfile: () => void }
+const Context = createContext<Session | null>(null)
+export const useSession = () => useContext(Context)!
+
+const NAV: { href: string; key: Key; path: string }[] = [
+  { href: '/app', key: 'home', path: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z' },
+  { href: '/app/calendar', key: 'calendar', path: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4' },
+  { href: '/app/bands', key: 'bands', path: 'M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-4 3-6 6-6s6 2 6 6M17 11a3 3 0 100-6M16 14c3 0 6 2 6 6' },
+  { href: '/app/music', key: 'music', path: 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z' },
+  { href: '/app/more', key: 'more', path: 'M4 6h16M4 12h16M4 18h16' },
+]
+
+async function loadProfile(): Promise<Profile | null> {
+  const db = backend()
+  const { data } = await db.auth.getSession()
+  const user = data.session?.user
+  if (!user) return null
+  const found = await must<Profile | null>(db.from('profiles').select('*').eq('id', user.id).maybeSingle())
+  if (!found) {
+    // Ignore duplicates: two tabs or a re-run effect may both see a first visit.
+    await must(db.from('profiles').upsert({
+      id: user.id,
+      display_name: (user.name || 'member').slice(0, 60),
+      locale: navigator.language.startsWith('ja') ? 'ja' : 'en',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }, { onConflict: 'id', ignoreDuplicates: true }))
+  }
+  const profile = found ?? await must<Profile>(db.from('profiles').select('*').eq('id', user.id).single())
+  window.localStorage.setItem('riffdays.user', profile.id)
+  return profile
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { t, fail, setLocale } = useApp()
+  const router = useRouter()
+  const path = usePathname()
+  const { data, error, reload } = useLoad(loadProfile, [])
+
+  useEffect(() => { if (data === null) router.replace(`/auth?next=${encodeURIComponent(path)}`) }, [data, path, router])
+  useEffect(() => { if (error) fail(error) }, [error, fail])
+  const locale = data?.locale
+  // The profile sets the language on a new device; a later header toggle wins.
+  useEffect(() => { if (locale && !window.localStorage.getItem('riffdays.locale')) setLocale(locale) }, [locale, setLocale])
+
+  async function signOut() {
+    await backend().auth.signOut()
+    clearSets(window.localStorage)
+    window.location.assign('/')
+  }
+
+  return (
+    <div className="shell">
+      <Header>{data && <Button variant="ghost" onClick={signOut}>{t('signOut')}</Button>}</Header>
+      <nav className="nav" aria-label="riffdays">
+        {NAV.map((item) => (
+          <Link key={item.href} href={item.href} aria-current={(item.href === '/app' ? path === item.href : path.startsWith(item.href)) ? 'page' : undefined}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg>
+            {t(item.key)}
+          </Link>
+        ))}
+      </nav>
+      <main>
+        {data ? <Context.Provider value={{ profile: data, reloadProfile: reload }}>{children}</Context.Provider> : <Loading label={t('loading')} />}
+      </main>
+    </div>
+  )
+}
