@@ -315,7 +315,19 @@ await step('landing and sign up', async () => {
   })
   await step('find a festival, share it with the band and gather', async () => {
     await a.goto(`${base}/discover`)
+    await a.getByRole('heading', { name: 'WOMADelaide 2027' }).waitFor()
+    await a.context().grantPermissions(['geolocation'])
+    await a.context().setGeolocation({ latitude: 35.68, longitude: 139.76 })
+    const sortBy = async (option) => {
+      await a.getByRole('combobox', { name: /Sort/ }).click()
+      await a.getByRole('option', { name: option }).click()
+    }
+    await sortBy('Nearest to me')
+    await a.locator('.event-card').first().getByText('SYNCHRONICITY').waitFor()
+    await shot(a, '25a-nearest')
+    await sortBy('Soonest')
     await a.getByLabel('Name, place or artist').fill('FUJI')
+    await a.getByRole('heading', { name: 'WOMADelaide 2027' }).waitFor({ state: 'detached' })
     await a.getByRole('button', { name: 'Want to go' }).click()
     await a.getByRole('button', { name: 'Share with: Night Shift Echo' }).click()
     await a.locator('button[aria-pressed="true"]', { hasText: 'Share with' }).waitFor()
@@ -368,6 +380,7 @@ await step('landing and sign up', async () => {
   })
   await step('sign out erases offline copies', async () => {
     await a.goto(`${base}/app`)
+    await a.getByLabel('Menu').click()
     await a.getByRole('button', { name: 'Sign out' }).click()
     await a.waitForURL(`${base}/`)
     const left = await a.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('riffdays.set.') || k === 'riffdays.user'))

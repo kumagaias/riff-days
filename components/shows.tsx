@@ -8,7 +8,7 @@ import { ExternalLink } from './plan'
 import { useApp } from './providers'
 import { Button, Card } from './ui'
 
-export type Show = { id: string; country: string; city: string; venue: string; title: string; kind: string; artists: string; genres: string; start_date: string | null; end_date: string | null; status: 'scheduled' | 'postponed' | 'cancelled' | 'unknown'; official_url: string; verified_on: string }
+export type Show = { id: string; country: string; city: string; venue: string; title: string; kind: string; artists: string; genres: string; start_date: string | null; end_date: string | null; status: 'scheduled' | 'postponed' | 'cancelled' | 'unknown'; official_url: string; verified_on: string; places?: [number, number][] }
 
 /** Hand the official page to a chat app, or copy it where sharing is not offered. */
 export function ShareShow({ show }: { show: Show }) {
@@ -20,7 +20,7 @@ export function ShareShow({ show }: { show: Show }) {
       else if (navigator.clipboard) { await navigator.clipboard.writeText(show.official_url); toast('copied') }
     } catch { /* closed by the reader */ }
   }
-  return <Button variant="ghost" onClick={() => void share()}>{t('shareEvent')}</Button>
+  return <Button variant="ghost" aria-label={t('shareEvent')} onClick={() => void share()}>{t('share')}</Button>
 }
 
 /** Events the catalog does not have, kept as the reader's own links. */

@@ -2,14 +2,16 @@
 import { useState, type ReactNode } from 'react'
 import { backend } from '@/lib/backend'
 import { mapSearch, matches } from '@/lib/domain/links'
+import { flag, nearest, type Point } from '@/lib/domain/shows'
 import { must, useLoad } from './data'
 import { Loaded } from './list'
+import { ResultBar, ResultCard, SearchFilters, useSort } from './search'
+import { Distance } from './show-card'
 import type { Show } from './shows'
 import { ExternalLink } from './plan'
 import { useApp } from './providers'
-import { Select } from './ui'
 
-export type CatalogStudio = { id: string; country: string; city: string; station: string; name: string; features: string; booking_url: string; source_url: string; verified_on: string }
+export type CatalogStudio = { id: string; country: string; city: string; station: string; name: string; features: string; booking_url: string; source_url: string; verified_on: string; places?: Point[] }
 
 type Country = { code: string; label_ja: string; label_en: string }
 
@@ -44,33 +46,34 @@ export function ShowPicker({ action }: { action: (e: Show) => ReactNode }) {
 
 /** Curated studios with their sources. No availability: that stays on the official page. */
 export function Catalog({ action }: { action?: (s: CatalogStudio) => ReactNode }) {
-  const { t, locale } = useApp()
+  const { t } = useApp()
   const [query, setQuery] = useState('')
   const [country, setCountry] = useState('')
-  const countries = useCountries()
+  const { sort, here, order } = useSort<'name'>('name')
   const state = useLoad(() => must<CatalogStudio[]>(backend().from('catalog_studios').select('*').order('name').limit(200)), [])
   return (
     <>
-      <Select label={t('country')} value={country} onChange={setCountry}
-        options={[{ value: '', label: t('allCountries') }, ...countries.map((c) => ({ value: c.code, label: locale === 'ja' ? c.label_ja : c.label_en }))]} />
-      <label className="field"><span>{t('keyword')}</span><input className="control" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+      <SearchFilters label={t('keyword')} query={query} onQuery={setQuery} country={country} onCountry={setCountry} />
       <Loaded state={state}>
         {(all) => {
           const found = all.filter((s) => (!country || s.country === country) && matches([s.name, s.city, s.station, s.features], query))
+          if (here) found.sort((a, b) => nearest(here, a) - nearest(here, b))
           return (
-            <ul className="list">
-              {found.map((s) => (
-                <li key={s.id}>
-                  <span>
-                    <strong>{s.name}</strong><br />
-                    <span className="muted">{[s.city, s.station, s.features].filter(Boolean).join(' ・ ')}</span><br />
-                    <span className="muted"><ExternalLink href={s.source_url}>{t('sourcePage')}</ExternalLink> ({t('checkedOn')} {s.verified_on})</span>
-                  </span>
-                  <span className="row">{action?.(s)}<ExternalLink className="btn ghost" href={s.booking_url}>{t('bookingPage')}</ExternalLink></span>
-                </li>
-              ))}
-              {!found.length && <li>{t('noResults')}</li>}
-            </ul>
+            <>
+              <ResultBar count={found.length} sort={sort} sorts={['name', 'near']} onSort={order} />
+              <ul className="events">
+                {found.map((s) => (
+                  <ResultCard key={s.id}
+                    tile={<><b className="station">{s.station.replace(/駅$/, '')}</b><span>{t('stationMark')}</span></>}
+                    title={<><span aria-hidden="true">{flag(s.country)}</span> {s.name}</>}
+                    meta={<>{[s.city, s.features].filter(Boolean).join(' ・ ')}<Distance here={here} places={s.places} /></>}
+                    source={<><ExternalLink href={s.source_url}>{t('sourcePage')}</ExternalLink> ・ {t('checkedOn')} {s.verified_on}</>}>
+                    {action?.(s)}<ExternalLink className="btn ghost" href={s.booking_url}>{t('bookingPage')}</ExternalLink>
+                  </ResultCard>
+                ))}
+                {!found.length && <li>{t('noResults')}</li>}
+              </ul>
+            </>
           )
         }}
       </Loaded>

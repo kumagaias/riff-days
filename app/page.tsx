@@ -15,7 +15,6 @@ export default function Landing() {
             <p>{t('tagline')}</p>
             <div className="row">
               <Link className="btn primary" href="/new">{t('startPoll')}</Link>
-              <Link className="btn ghost" href="/demo">{t('tryDemo')}</Link>
               <Link className="btn ghost" href="/auth">{t('startOwn')}</Link>
             </div>
           </div>
@@ -31,7 +30,6 @@ export default function Landing() {
             <img src="/img/festival.webp" alt="" width={492} height={216} />
           </li>
         </ul>
-        <footer><Link href="/privacy">{t('privacy')}</Link></footer>
       </main>
     </>
   )

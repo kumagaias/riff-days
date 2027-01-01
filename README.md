@@ -25,6 +25,8 @@ the S3 integration for recordings and the Amazon Bedrock integration for optiona
 Developed with a coding agent using the Amplify agent skill
 (`aws agent-toolkit add-skill --skill-name aws-amplify`) and `aws amplifygen3`.
 
+Lists can be sorted by distance: the position is used in the browser only, against approximate venue and station positions.
+
 Account-free actions are limited per source address inside the database, using the address the
 platform's edge sets; only a salted hash is kept, for a day.
 

@@ -8,7 +8,7 @@ const base = {
   email: ['メールアドレス', 'Email'], password: ['パスワード（8文字以上）', 'Password (8+ characters)'],
   displayName: ['表示名', 'Display name'], forgot: ['パスワードを再設定', 'Reset password'], sendReset: ['再設定メールを送る', 'Send reset email'],
   resetSent: ['登録があれば、再設定メールを送りました。', 'If the address is registered, a reset email is on its way.'],
-  newPassword: ['新しいパスワード', 'New password'], tryDemo: ['画面の例を見る', 'See a sample'],
+  newPassword: ['新しいパスワード', 'New password'],
   home: ['ホーム', 'Home'], calendar: ['カレンダー', 'Calendar'], bands: ['バンド', 'Bands'], music: ['音楽', 'Music'], more: ['その他', 'More'],
   studios: ['スタジオ', 'Studios'], tuner: ['チューナー', 'Tuner'], metronome: ['メトロノーム', 'Metronome'], settings: ['設定', 'Settings'],
   overview: ['概要', 'Overview'], songs: ['曲', 'Songs'], rehearsals: ['練習', 'Rehearsals'], lives: ['ライブ', 'Live'], members: ['メンバー', 'Members'], website: ['公式サイト', 'Website'],

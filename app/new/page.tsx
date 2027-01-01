@@ -33,7 +33,7 @@ export default function NewPoll() {
   return (
     <>
       <Header />
-      <main>
+      <main className="poll-new">
         <h1>{t('newPollTitle')}</h1>
         <p className="muted">{t('newPollLead')}</p>
         <form className="form" onSubmit={create}>

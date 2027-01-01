@@ -34,48 +34,53 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange }: {
 
   return (
     <div className="picker wide">
-      <p className="muted">{t('pickDates')}</p>
-      <div className="row between">
-        <Button variant="ghost" aria-label={t('prevMonth')} disabled={days[0]! <= today} onClick={() => setMonth(new Date(year, index - 1, 1))}>‹</Button>
-        <strong aria-live="polite">{name(days[0]!, { year: 'numeric', month: 'long' })}</strong>
-        <Button variant="ghost" aria-label={t('nextMonth')} onClick={() => setMonth(new Date(year, index + 1, 1))}>›</Button>
+      <div className="picker-side">
+        <p className="muted">{t('pickDates')}</p>
+        <label className="field">
+          <span>{t('startTime')}</span>
+          <input className="control" type="time" required value={startTime} onChange={(e) => onStartTime(e.target.value)} />
+        </label>
+        <div className="calendar">
+          <div className="row between">
+            <Button variant="ghost" aria-label={t('prevMonth')} disabled={days[0]! <= today} onClick={() => setMonth(new Date(year, index - 1, 1))}>‹</Button>
+            <strong aria-live="polite">{name(days[0]!, { year: 'numeric', month: 'long' })}</strong>
+            <Button variant="ghost" aria-label={t('nextMonth')} onClick={() => setMonth(new Date(year, index + 1, 1))}>›</Button>
+          </div>
+          <div className="month">
+            {/* 2027-01-03 is a Sunday: seven days from it name the columns. */}
+            {[3, 4, 5, 6, 7, 8, 9].map((d) => <span key={d} className="muted" aria-hidden="true">{name(`2027-01-0${d}`, { weekday: 'narrow' })}</span>)}
+            {days.map((date, i) => {
+              const picked = value.some((o) => o.date === date)
+              return (
+                <button key={date} type="button" className="day" style={i === 0 ? { gridColumnStart: toDate(date).getDay() + 1 } : undefined}
+                  aria-pressed={picked} aria-label={name(date, { year: 'numeric', month: 'long', day: 'numeric' })}
+                  disabled={date < today || (!picked && value.length >= max)} onClick={() => toggle(date)}>
+                  {i + 1}
+                </button>
+              )
+            })}
+          </div>
+        </div>
       </div>
-      <div className="month">
-        {/* 2027-01-03 is a Sunday: seven days from it name the columns. */}
-        {[3, 4, 5, 6, 7, 8, 9].map((d) => <span key={d} className="muted" aria-hidden="true">{name(`2027-01-0${d}`, { weekday: 'narrow' })}</span>)}
-        {days.map((date, i) => {
-          const picked = value.some((o) => o.date === date)
-          return (
-            <button key={date} type="button" className="day" style={i === 0 ? { gridColumnStart: toDate(date).getDay() + 1 } : undefined}
-              aria-pressed={picked} aria-label={name(date, { year: 'numeric', month: 'long', day: 'numeric' })}
-              disabled={date < today || (!picked && value.length >= max)} onClick={() => toggle(date)}>
-              {i + 1}
-            </button>
-          )
-        })}
-      </div>
-      <label className="field">
-        <span>{t('startTime')}</span>
-        <input className="control" type="time" required value={startTime} onChange={(e) => onStartTime(e.target.value)} />
-      </label>
-      {value.length > 0 && (
-        <ul className="list">
-          {value.map((o, i) => {
-            const label = name(o.date, { month: 'short', day: 'numeric', weekday: 'short' })
-            return (
-              <li key={`${o.date}-${i}`}>
-                <strong>{label}</strong>
-                <span className="row">
+      <div className="picker-side">
+        <p className="muted">{t('chosenDates')} {value.length}/{max}</p>
+        {value.length === 0 ? <p className="slot empty muted">{t('noPicks')}</p> : (
+          <ul className="slots">
+            {value.map((o, i) => {
+              const label = name(o.date, { month: 'short', day: 'numeric', weekday: 'short' })
+              return (
+                <li key={`${o.date}-${i}`} className="slot">
+                  <strong>{label}</strong>
                   <input className="control slot-time" type="time" aria-label={`${label} ${t('startTime')}`} value={o.time || startTime} onChange={(e) => edit(i, e.target.value)} />
                   <Button variant="ghost" disabled={value.length >= max} aria-label={`${label} ${t('anotherTime')}`}
                     onClick={() => onChange([...value.slice(0, i + 1), { date: o.date, time: '' }, ...value.slice(i + 1)])}>＋</Button>
                   <Button variant="ghost" aria-label={`${label} ${t('remove')}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>×</Button>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }

@@ -5,40 +5,51 @@ import { Header } from '@/components/brand'
 import { must, useLoad } from '@/components/data'
 import { Interest } from '@/components/interest'
 import { Loaded } from '@/components/list'
-import { useCountries } from '@/components/catalog'
-import { Bookmarks, ShareShow, type Show } from '@/components/shows'
 import { ExternalLink } from '@/components/plan'
 import { signedInBands, signedInCountry } from '@/components/plan-claim'
 import { useApp } from '@/components/providers'
-import { Button, Select } from '@/components/ui'
+import { Chips, ResultBar, SearchFilters, useSort } from '@/components/search'
+import { ShowCard } from '@/components/show-card'
+import { Bookmarks, ShareShow, type Show } from '@/components/shows'
+import { Button } from '@/components/ui'
 import { backend } from '@/lib/backend'
 import { webSearch } from '@/lib/domain/links'
+import { monthsAfter, sortShows } from '@/lib/domain/shows'
 
 const PAGE = 20
+const RANGES = [['all', 'rangeAll', 0], ['3', 'range3', 3], ['6', 'range6', 6], ['custom', 'rangeCustom', 0]] as const
+
 export default function Discover() {
-  const { t, locale } = useApp()
+  const { t } = useApp()
   const [picked, setCountry] = useState<string>()
   const home = useLoad(signedInCountry, [])
   const country = picked ?? home.data ?? ''
+  const [range, setRange] = useState<(typeof RANGES)[number][0]>('all')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [query, setQuery] = useState('')
+  const { sort, here, order } = useSort<'soon' | 'name' | 'country'>('soon')
   const [page, setPage] = useState(0)
-  const countries = useCountries()
   const bands = useLoad(signedInBands, [])
+  const today = new Date().toISOString().slice(0, 10)
+  const months = RANGES.find(([id]) => id === range)![2]
+  const since = (range === 'custom' && from) || today
+  const until = range === 'custom' ? to : months ? monthsAfter(today, months) : ''
+
+  // The list is small and hand-checked, so it is fetched whole and ordered here.
   const state = useLoad(() => {
-    let q = backend().from('discovery_events').select('*')
-      .gte('end_date', from || new Date().toISOString().slice(0, 10)).order('start_date').range(page * PAGE, page * PAGE + PAGE)
+    let q = backend().from('discovery_events').select('*').gte('end_date', since).order('start_date').limit(200)
     if (country) q = q.eq('country', country)
-    if (to) q = q.lte('start_date', to)
+    if (until) q = q.lte('start_date', until)
     // Only letters, numbers and spaces reach the filter expression.
     const words = query.replace(/[^\p{L}\p{N} ]/gu, '').trim()
     if (words) q = q.or(['title', 'city', 'venue', 'artists', 'genres'].map((c) => `${c}.ilike.%${words}%`).join(','))
     return must<Show[]>(q)
-  }, [country, from, to, query, page])
-  const change = (set: (v: string) => void) => (v: string) => { set(v); setPage(0) }
-  const field = (label: string, value: string, set: (v: string) => void, type = 'text') => (
-    <label className="field"><span>{label}</span><input className="control" type={type} value={value} onChange={(e) => change(set)(e.target.value)} /></label>
+  }, [country, since, until, query])
+
+  const change = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(0) }
+  const day = (label: string, value: string, set: (v: string) => void) => (
+    <label className="field"><span>{label}</span><input className="control" type="date" value={value} onChange={(e) => change(set)(e.target.value)} /></label>
   )
 
   return (
@@ -47,43 +58,40 @@ export default function Discover() {
       <main>
         <h1>{t('findShows')}</h1>
         <p className="muted">{t('discoverNote')}</p>
-        <div className="form">
-          <Select label={t('country')} value={country} onChange={change(setCountry)}
-            options={[{ value: '', label: t('allCountries') }, ...countries.map((c) => ({ value: c.code, label: locale === 'ja' ? c.label_ja : c.label_en }))]} />
-          {field(t('eventKeyword'), query, setQuery)}
-          {field(t('fromDate'), from, setFrom, 'date')}
-          {field(t('toDate'), to, setTo, 'date')}
-        </div>
+        <SearchFilters label={t('eventKeyword')} query={query} onQuery={change(setQuery)} country={country} onCountry={change(setCountry)}>
+          <Chips label={t('period')} value={range} onChange={change(setRange)} options={RANGES.map(([id, label]) => ({ value: id, label: t(label) }))} />
+          {range === 'custom' && (
+            <div className="between-dates">
+              {day(t('fromDate'), from, setFrom)}<span aria-hidden="true">〜</span>{day(t('toDate'), to, setTo)}
+            </div>
+          )}
+        </SearchFilters>
         {bands.data === null && <p className="notice">{t('signInToKeep')} <Link href="/auth?next=/discover">{t('signIn')}</Link></p>}
         <Loaded state={state}>
-          {(rows) => (
-            <>
-              <ul className="list">
-                {rows.slice(0, PAGE).map((e) => (
-                  <li key={e.id} className="show">
-                    <span>
-                      <span className="date">{e.start_date}{e.end_date && e.end_date !== e.start_date && ` – ${e.end_date}`}</span>
-                      <strong>{e.title}{e.status !== 'scheduled' && <em className="chosen">{t(e.status)}</em>}</strong>
-                      <span className="muted">{[e.country, e.city, e.venue].filter(Boolean).join(' ・ ')}</span>
-                      <span className="muted"><ExternalLink href={e.official_url}>{t('officialPage')}</ExternalLink> ({t('checkedOn')} {e.verified_on})</span>
-                    </span>
-                    <span className="row">
+          {(rows) => {
+            const shows = sortShows(rows, sort, here)
+            return (
+              <>
+                <ResultBar count={shows.length} sort={sort} sorts={['soon', 'near', 'name', 'country']} onSort={(next) => { setPage(0); order(next) }} />
+                <ul className="events">
+                  {shows.slice(page * PAGE, (page + 1) * PAGE).map((e) => (
+                    <ShowCard key={e.id} show={e} here={here}>
                       {bands.data && <Interest eventId={e.id} bands={bands.data} />}
                       <ShareShow show={e} />
-                    </span>
-                  </li>
-                ))}
-                {!rows.length && <li>{t('noResults')}</li>}
-              </ul>
-              <div className="row">
-                {page > 0 && <Button variant="ghost" onClick={() => setPage(page - 1)}>{t('prevPage')}</Button>}
-                {rows.length > PAGE && <Button variant="ghost" onClick={() => setPage(page + 1)}>{t('nextPage')}</Button>}
-              </div>
-            </>
-          )}
+                    </ShowCard>
+                  ))}
+                  {!shows.length && <li>{t('noResults')}</li>}
+                </ul>
+                <div className="row">
+                  {page > 0 && <Button variant="ghost" onClick={() => setPage(page - 1)}>{t('prevPage')}</Button>}
+                  {shows.length > (page + 1) * PAGE && <Button variant="ghost" onClick={() => setPage(page + 1)}>{t('nextPage')}</Button>}
+                </div>
+              </>
+            )
+          }}
         </Loaded>
         {bands.data && <Bookmarks />}
-        <p><ExternalLink href={webSearch(`${query || 'music festival'} ${country} ${from.slice(0, 4) || new Date().getFullYear()}`)}>{t('webSearch')}</ExternalLink></p>
+        <p><ExternalLink href={webSearch(`${query || 'music festival'} ${country} ${since.slice(0, 4)}`)}>{t('webSearch')}</ExternalLink></p>
       </main>
     </>
   )

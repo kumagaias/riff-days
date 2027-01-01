@@ -15,6 +15,7 @@ import { Providers } from '@/components/providers'
 import { AppShell } from '@/components/session'
 import { parseClock } from '@/lib/domain/board'
 import { onDays, toIcs } from '@/lib/domain/ics'
+import { distanceKm, flag, monthsAfter, sortShows } from '@/lib/domain/shows'
 import { mapSearch, matches, webSearch } from '@/lib/domain/links'
 
 const slot = { id: 'd1', poll_id: 'p', poll: '', starts_at: event.starts_at, ends_at: event.ends_at, place: '', answers: [{ name: 'Ben', a: 'yes', guest: false }] }
@@ -23,7 +24,7 @@ const plan = {
   slots: [slot, { ...slot, id: 'd2' }],
   candidates: [{ id: 'c1', kind: 'studio', label: 'Kite', url: 'https://example.com/book', votes: 2 }, { id: 'c2', kind: 'studio', label: 'Loft', url: '', votes: 0 }],
 }
-const show = { id: 'ev1', country: 'JP', city: 'Chiba', venue: 'Park', title: 'Sample Fest', kind: 'festival', start_date: '2027-09-11', end_date: '2027-09-12', status: 'scheduled', official_url: 'https://example.com/fest', verified_on: '2027-01-01' }
+const show = { id: 'ev1', country: 'JP', city: 'Chiba', venue: 'Park', title: 'Sample Fest', kind: 'festival', start_date: '2027-09-11', end_date: '2027-09-12', status: 'scheduled', official_url: 'https://example.com/fest', verified_on: '2027-01-01', places: [[35.6, 140.2]] }
 const gather = {
   id: 'g1', title: 'Go together', meeting_place: 'North gate', starts_at: event.starts_at, ends_at: event.ends_at, note: '',
   discovery_events: { venue: 'Park', city: 'Chiba', official_url: 'https://example.com/fest' },
@@ -35,6 +36,10 @@ const shown = (text: string | RegExp) => waitFor(() => expect(screen.getAllByTex
 const press = async (name: string | RegExp) => act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[0]!) })
 const fill = (label: string | RegExp, value: string) => fireEvent.change(screen.getAllByLabelText(label)[0]!, { target: { value } })
 const submit = async (name: string) => act(async () => { fireEvent.submit(screen.getAllByRole('button', { name }).at(-1)!.closest('form')!) })
+const nearestFirst = async () => {
+  await act(async () => { fireEvent.click(screen.getByRole('combobox', { name: /Sort/ })) })
+  await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'Nearest to me' }).querySelector('button')!) })
+}
 const args = (name: string) => calls.filter((c) => c.name === name).map((c) => c.args[0])
 
 beforeEach(() => {
@@ -98,6 +103,19 @@ describe('v2', () => {
     await shown('Sample Fest')
     fill('Name, place or artist', 'Chiba%,')
     await shown('Only you can see this until you share it.')
+    await press('🇯🇵 Japan')
+    await press('Pick dates')
+    fill('From', '2027-09-01')
+    fill('To', '2027-09-30')
+    await press('Next 3 months')
+    await press('Any date')
+    // No position is available here, so asking for it says so and keeps the date order.
+    await nearestFirst()
+    await shown(/Could not get your position/)
+    const ask = vi.fn((ok: (p: unknown) => void) => ok({ coords: { latitude: 35.68, longitude: 139.76 } }))
+    Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition: ask }, configurable: true })
+    await nearestFirst()
+    await shown(/about 41 km/)
     await press('Want to go')
     expect(args('interests.update')[0]).toMatchObject({ state: 'going' })
     await press(/Share with/)
@@ -141,6 +159,18 @@ describe('v2', () => {
 })
 
 describe('v2 follow-up', () => {
+  it('orders shows and measures distances', () => {
+    const list = [
+      { title: 'B', country: 'US', start_date: '2027-03-01', places: [[34, -118]] as [number, number][] },
+      { title: 'A', country: 'JP', start_date: '2027-05-01', places: [[35.6, 139.7], [34.8, 135.5]] as [number, number][] },
+      { title: 'C', country: 'GB', start_date: null },
+    ]
+    const names = (sort: 'soon' | 'name' | 'country' | 'near', here: [number, number] | null = null) => sortShows(list, sort, here).map((s) => s.title).join('')
+    expect([names('soon'), names('name'), names('country'), names('near', [34.7, 135.5]), names('near')]).toEqual(['BAC', 'ABC', 'CAB', 'ABC', 'BAC'])
+    expect(Math.round(distanceKm([35.68, 139.77], [34.70, 135.50]) / 10) * 10).toBe(400)
+    expect([flag('JP'), flag('x'), monthsAfter('2027-11-30', 3)]).toEqual(['🇯🇵', '', '2028-02-29'])
+  })
+
   it('reads typed positions and writes a calendar file', () => {
     expect([parseClock('1:23'), parseClock('95'), parseClock('1:75'), parseClock('soon'), parseClock('999:00')]).toEqual([83, 95, null, null, null])
     const day = { id: 'f', label: 'Fest, day; 1', start_date: '2027-02-13', end_date: '2027-02-14' }
