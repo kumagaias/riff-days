@@ -8,7 +8,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https://tile.openstreetmap.org",
   `connect-src 'self' ${backend} ${storage}${dev ? ' ws:' : ''}`,
   `media-src 'self' ${storage}`,
   'frame-src https://www.youtube-nocookie.com',

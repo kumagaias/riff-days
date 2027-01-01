@@ -340,6 +340,27 @@ describe('v2 follow-up', () => {
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('go!go!vanillas')
   })
 
+  it('filters festivals by area and shows them on a map', async () => {
+    const pins: string[] = []
+    const chain = { addTo: () => chain, bindPopup: (node: HTMLElement) => { pins.push(node.textContent ?? ''); return chain } }
+    vi.doMock('leaflet', () => ({ default: { map: () => ({ setView() { return this }, fitBounds() {}, remove() {} }), tileLayer: () => chain, circleMarker: () => chain } }))
+    const base = { country: 'JP', city: '', venue: '', kind: 'festival', artists: '', genres: '', status: 'scheduled', verified_on: '2027-01-02', start_date: '2027-05-01', end_date: '2027-05-02', places: [[35, 139]] }
+    Object.assign(state.tables, { discovery_events: [
+      { ...base, id: 'a', title: 'East Fest', areas: ['kanto'], official_url: 'https://example.com/a' },
+      { ...base, id: 'b', title: 'West Fest', areas: ['kansai'], official_url: 'https://example.com/b' },
+    ] })
+    const { default: Discover } = await import('@/app/discover/page')
+    render(<Providers><Discover /></Providers>)
+    await shown('East Fest')
+    await act(async () => { fireEvent.click(screen.getByRole('combobox', { name: /Area/ })) })
+    await press('Kansai')
+    await shown('West Fest')
+    expect(screen.queryByText('East Fest')).toBeNull()
+    await press('Map')
+    await waitFor(() => expect(pins).toEqual(['West Fest2027-05-01 – 2027-05-02']))
+    vi.doUnmock('leaflet')
+  })
+
   it('an answerer sees the deadline and leaves a comment', async () => {
     state.rpc = { ...state.rpc, quick_get: { ...plan, deadline: '2020-01-01T00:00:00Z', comments: [{ name: 'Ben', comment: 'See you' }], me: { name: 'Hana', comment: '', dates: {}, picks: {}, songs: {} } } }
     const { default: Answer } = await import('@/app/p/[token]/page')
