@@ -14,6 +14,7 @@ import { Loaded } from '../list'
 import { useApp } from '../providers'
 import { useSession } from '../session'
 import { Button } from '../ui'
+import { AddDates } from './add-dates'
 import { LiveCountdown } from './countdown'
 import { Guests } from './guests'
 import { CandidateNotes } from './notes'
@@ -46,16 +47,17 @@ export function MemberBoard() {
   const vote = (songId: string, v: Partial<SongVote>) => run(() => must(backend().from('candidate_votes')
     .upsert({ candidate_id: songId, user_id: profile.id, ...v }, { onConflict: 'candidate_id,user_id' })))
 
-  async function addDate(v: Values) {
+  async function addDates(starts: string[], hours: number) {
     return run(async () => {
-      const starts_at = zonedToUtc(String(v.start), profile.timezone)
-      const ends_at = zonedToUtc(String(v.end), profile.timezone)
-      if (ends_at <= starts_at) throw { code: '23514' }
+      const slots = starts.map((local) => {
+        const starts_at = zonedToUtc(local, profile.timezone)
+        return { starts_at, ends_at: new Date(Date.parse(starts_at) + hours * 3_600_000).toISOString(), place: '' }
+      })
       const open = await must<{ id: string }[]>(backend().from('polls').select('id')
         .eq('band_id', band.id).eq('status', 'OPEN').eq('event_type', 'REHEARSAL').limit(1))
       const poll_id = open[0]?.id
         ?? (await must<{ id: string }>(backend().from('polls').insert({ band_id: band.id, title: t('nextSession') }).select().single())).id
-      await must(backend().from('poll_slots').insert({ poll_id, starts_at, ends_at, place: '' }))
+      await must(backend().from('poll_slots').insert(slots.map((slot) => ({ poll_id, ...slot }))))
     })
   }
   async function addSong(v: Values) {
@@ -97,10 +99,7 @@ export function MemberBoard() {
             }}
             slotExtra={admin ? (s) => <Button onClick={() => run(() => must(backend().rpc('confirm_poll', { p_poll: s.poll_id, p_slot: s.id })))}>{t('confirmSlot')}</Button> : undefined}
             dateFooter={
-              <RecordForm reset submit={t('addSlot')} onSubmit={addDate} fields={[
-                { name: 'start', label: t('start'), type: 'datetime-local', required: true },
-                { name: 'end', label: t('end'), type: 'datetime-local', required: true },
-              ]} />
+              <AddDates onAdd={addDates} />
             }
             studio={<StudioPicker bandId={band.id} next={data.next} admin={admin} onChange={state.reload} />}
             songExtra={(song) => (

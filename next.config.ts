@@ -33,6 +33,10 @@ const config: NextConfig = {
         { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
         { key: 'Permissions-Policy', value: 'camera=(), geolocation=(self), microphone=(self)' },
       ],
+    }, {
+      // Pages are re-checked on every visit, so a release shows at once. Built files keep their long cache.
+      source: '/((?!_next/|img/|icon).*)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
     }]
   },
 }
