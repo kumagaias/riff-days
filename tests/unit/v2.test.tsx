@@ -81,12 +81,6 @@ describe('v2', () => {
     await press('Delete')
     expect(args('rpc.plan_decide')[0]).toMatchObject({ p_manage: 'manage-token', p_item: 'd1', p_on: false })
     expect(args('rpc.plan_remove')[0]).toMatchObject({ p_candidate: 'c1' })
-    await shown('Catalog Room')
-    await press('Add')
-    expect(args('rpc.plan_add')[0]).toMatchObject({ p_ref: 'cat1' })
-    fill('Studio name', 'My room')
-    await act(async () => { fireEvent.submit(screen.getByLabelText('Studio name').closest('form')!) })
-    expect(args('rpc.plan_add')[1]).toMatchObject({ p_label: 'My room' })
     await shown('Save this to your band')
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Save this to your band' }).length).toBeGreaterThan(0))
     await press('Save this to your band')
@@ -163,26 +157,26 @@ describe('v2', () => {
 })
 
 describe('v2 follow-up', () => {
-  it('closes the header menu on an outside press and on Escape', async () => {
+  it('closes the country list on an outside press and on Escape', async () => {
     const { default: Privacy } = await import('@/app/privacy/page')
     render(<Providers><Privacy /></Providers>)
-    const menu = screen.getByLabelText('Menu').closest('details')!
+    expect(screen.queryByLabelText('Menu')).toBeNull()
     for (const dismiss of [() => fireEvent.pointerDown(document.body), () => fireEvent.keyDown(document.body, { key: 'Escape' })]) {
-      menu.open = true
-      fireEvent.pointerDown(menu)
-      expect(menu.open).toBe(true)
-      dismiss()
-      expect(menu.open).toBe(false)
+      await act(async () => { fireEvent.click(screen.getByRole('combobox', { name: /Country/ })) })
+      expect(screen.getByRole('listbox')).toBeTruthy()
+      await act(async () => { dismiss() })
+      expect(screen.queryByRole('listbox')).toBeNull()
     }
   })
 
-  it('guesses the country from the clock and opens the sign-in dialog from My bands', async () => {
+  it('guesses the country from the clock and opens the sign-in dialog from the header', async () => {
     expect(['Asia/Tokyo', 'Europe/London', 'America/Toronto', 'America/Chicago', 'Australia/Perth', 'Asia/Seoul'].map(countryOfTimeZone)).toEqual(['JP', 'GB', 'CA', 'US', 'AU', ''])
     state.user = null
     const { default: Privacy } = await import('@/app/privacy/page')
     render(<Providers><Privacy /></Providers>)
     await shown('Sign in')
-    await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'My bands' })) })
+    expect(screen.queryByRole('link', { name: 'My bands' })).toBeNull()
+    await press('Sign in')
     expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeTruthy()
     const backdrop = () => screen.getByRole('dialog').parentElement!
     fill('Email', 'a@example.com')
@@ -267,11 +261,11 @@ describe('v2 follow-up', () => {
     expect(onDays({ starts_at: '2027-02-12T13:00:00Z', ends_at: '2027-02-12T15:00:00Z' }, day, 'Asia/Tokyo')).toBe(false)
   })
 
-  it('the organizer sets a deadline, adds a show and deletes the plan', async () => {
+  it('the organizer sets a deadline and deletes the plan', async () => {
     window.location.hash = '#manage-token'
     const { default: Plan } = await import('@/app/plan/page')
     render(<Providers><Plan /></Providers>)
-    await shown(/Add a festival or show/)
+    await shown(/Answers close/)
     fill('Answers close', '2027-02-01T12:00')
     await submit('Set the deadline')
     expect(args('rpc.plan_deadline')[0]).toMatchObject({ p_manage: 'manage-token' })
@@ -280,14 +274,34 @@ describe('v2 follow-up', () => {
     await shown('Plan deleted')
   })
 
-  it('the organizer picks a festival on its own page', async () => {
+  it('the organizer picks a studio on its own page once the place is known', async () => {
     window.location.hash = '#manage-token'
-    const { default: Add } = await import('@/app/plan/festivals/page')
-    render(<Providers><Add /></Providers>)
-    await shown('Sample Fest')
-    const add = screen.getAllByRole('button', { name: 'Add' })
-    await act(async () => { fireEvent.click(add.find((b) => b.closest('li')?.textContent?.includes('Sample Fest'))!) })
-    expect(args('rpc.plan_add')[0]).toMatchObject({ p_manage: 'manage-token', p_ref: 'ev1', p_kind: 'event' })
+    const { default: Choose } = await import('@/app/plan/studios/page')
+    render(<Providers><Choose /></Providers>)
+    await shown(/Share your location/)
+    expect(screen.queryByText('Catalog Room')).toBeNull()
+    fill('Area, station or name', 'ebisu')
+    await shown('Catalog Room')
+    await press('Add')
+    expect(args('rpc.plan_add')[0]).toMatchObject({ p_manage: 'manage-token', p_ref: 'cat1' })
+    fill('Studio name', 'My room')
+    await act(async () => { fireEvent.submit(screen.getByLabelText('Studio name').closest('form')!) })
+    expect(args('rpc.plan_add')[1]).toMatchObject({ p_label: 'My room' })
+  })
+
+  it('suggests a title and lets the organizer rename the plan', async () => {
+    const { suggestTitle } = await import('@/lib/domain/poll-title')
+    const feb = new Date('2027-02-10T00:00:00Z')
+    expect(suggestTitle('ja', 'Echo', feb)).toBe('Echo 2月のリハ')
+    expect(suggestTitle('en', undefined, feb, 0)).toBe('February jam session')
+    window.location.hash = '#manage-token'
+    const { default: Plan } = await import('@/app/plan/page')
+    render(<Providers><Plan /></Providers>)
+    await shown('February')
+    await press('Rename')
+    fill('Title', 'Spring practice')
+    await submit('Save')
+    expect(args('rpc.plan_rename')[0]).toMatchObject({ p_manage: 'manage-token', p_title: 'Spring practice' })
   })
 
   it('an answerer sees the deadline and leaves a comment', async () => {

@@ -9,9 +9,9 @@ import type { Profile } from '@/lib/types'
 import { Header } from './brand'
 import { must, useLoad } from './data'
 import { useApp } from './providers'
-import { Button, Loading } from './ui'
+import { Loading } from './ui'
 
-type Session = { profile: Profile; reloadProfile: () => void }
+type Session = { profile: Profile; reloadProfile: () => void; signOut: () => Promise<void> }
 const Context = createContext<Session | null>(null)
 export const useSession = () => useContext(Context)!
 
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
-      <Header>{data && <Button variant="ghost" onClick={signOut}>{t('signOut')}</Button>}</Header>
+      <Header account="/app/settings" />
       <nav className="nav" aria-label="riffdays">
         {NAV.map((item) => (
           <Link key={item.href} href={item.href} aria-current={(item.href === '/app' ? path === item.href : path.startsWith(item.href)) ? 'page' : undefined}>
@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <main>
-        {data ? <Context.Provider value={{ profile: data, reloadProfile: reload }}>{children}</Context.Provider> : <Loading label={t('loading')} />}
+        {data ? <Context.Provider value={{ profile: data, reloadProfile: reload, signOut }}>{children}</Context.Provider> : <Loading label={t('loading')} />}
       </main>
     </div>
   )

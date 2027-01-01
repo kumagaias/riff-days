@@ -11,6 +11,7 @@ import { Distance } from './show-card'
 import type { Show } from './shows'
 import { ExternalLink } from './plan'
 import { useApp } from './providers'
+import { Button } from './ui'
 
 export type CatalogStudio = { id: string; country: string; city: string; station: string; name: string; features: string; booking_url: string; source_url: string; verified_on: string; places?: Point[] }
 
@@ -46,7 +47,11 @@ export function ShowPicker({ action }: { action: (e: Show) => ReactNode }) {
 }
 
 /** Curated studios with their sources. No availability: that stays on the official page. */
-export function Catalog({ action }: { action?: (s: CatalogStudio) => ReactNode }) {
+export function Catalog({ action, needPlace }: {
+  action?: (s: CatalogStudio) => ReactNode
+  /** List nothing until we know where: the visitor's position or a typed area. */
+  needPlace?: boolean
+}) {
   const { t } = useApp()
   const [query, setQuery] = useState('')
   const country = useCountry()
@@ -55,7 +60,12 @@ export function Catalog({ action }: { action?: (s: CatalogStudio) => ReactNode }
   return (
     <>
       <SearchFilters label={t('keyword')} query={query} onQuery={setQuery} />
-      <Loaded state={state}>
+      {needPlace && !here && !query.trim() ? (
+        <>
+          <p className="muted">{t('whereHint')}</p>
+          <div className="row"><Button onClick={() => order('near')}>{t('useHere')}</Button></div>
+        </>
+      ) : <Loaded state={state}>
         {(all) => {
           const found = all.filter((s) => (!country || s.country === country) && matches([s.name, s.city, s.station, s.features], query))
           if (here) found.sort((a, b) => nearest(here, a) - nearest(here, b))
@@ -77,7 +87,7 @@ export function Catalog({ action }: { action?: (s: CatalogStudio) => ReactNode }
             </>
           )
         }}
-      </Loaded>
+      </Loaded>}
       <p><ExternalLink href={mapSearch(`${query} rehearsal studio スタジオ`)}>{t('mapSearch')}</ExternalLink></p>
     </>
   )

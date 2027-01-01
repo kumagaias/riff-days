@@ -165,3 +165,12 @@ test('a festival day plan belongs to its band', async () => {
   await denied(anon.from('fest_acts').select())
   await must(a.db.from('fest_acts').delete().eq('id', added.id).select())
 })
+
+test('only the organizer renames a plan', async () => {
+  const manage = await must(anon.rpc('plan_create', { p_title: 'Old', p_starts: ['2027-03-01T10:00:00Z'], p_hours: 6 }))
+  const { token } = await must(anon.rpc('plan_get', { p_manage: manage }))
+  await must(anon.rpc('plan_rename', { p_manage: manage, p_title: '  New  ' }))
+  assert.equal((await must(anon.rpc('quick_get', { p_token: token }))).title, 'New')
+  await assert.rejects(must(anon.rpc('plan_rename', { p_manage: token, p_title: 'Stolen' })))
+  await assert.rejects(must(anon.rpc('plan_rename', { p_manage: manage, p_title: '  ' })))
+})

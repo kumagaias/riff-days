@@ -11,7 +11,7 @@ import { clearSets } from '@/lib/domain/offline'
 export default function Settings() {
   const { t, locale, toast, fail, confirm, setLocale } = useApp()
   const countries = useCountries()
-  const { profile, reloadProfile } = useSession()
+  const { profile, reloadProfile, signOut } = useSession()
   async function save(v: Values) {
     try {
       await must(backend().from('profiles').update(v).eq('id', profile.id))
@@ -31,6 +31,7 @@ export default function Settings() {
   return (
     <>
       <h1>{t('settings')}</h1>
+      <div className="row end"><Button variant="ghost" onClick={() => void signOut()}>{t('signOut')}</Button></div>
       <Card>
         <RecordForm initial={{ ...profile }} submit={t('save')} onSubmit={save} fields={[
           { name: 'display_name', label: t('displayName'), required: true, max: 60 },

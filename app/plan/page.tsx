@@ -8,6 +8,7 @@ import { Candidates, Decided, type PlanData } from '@/components/plan'
 import { Claim } from '@/components/plan-claim'
 import { PlanResults } from '@/components/plan-results'
 import { PlanSettings } from '@/components/plan-settings'
+import { PlanTitle } from '@/components/plan-title'
 import { forgetPlanToken, usePlanToken } from '@/components/plan-token'
 import { useApp } from '@/components/providers'
 import { Button } from '@/components/ui'
@@ -47,18 +48,21 @@ export default function Plan() {
                 const answer = `${window.location.origin}/p/${plan.token}`
                 return (
                   <>
-                    <p className="muted">{t('manageTitle')}</p>
-                    <h1>{plan.title}</h1>
-                    <p className="notice">{t('manageWarn')}</p>
+                    <PlanTitle title={plan.title} onRename={(title) => call('plan_rename', { p_title: title })} />
+                    <p className="muted">{t('manageWarn')}</p>
                     <Decided plan={plan} />
-                    <div className="share">
-                      <label className="field wide"><span>{t('answerLink')}</span><input className="control" readOnly value={answer} onFocus={(e) => e.target.select()} /></label>
-                      <Button onClick={() => copy(answer)}>{t('copyLink')}</Button>
-                      {'share' in navigator && <Button variant="ghost" onClick={() => void navigator.share({ title: plan.title, url: answer }).catch(() => {})}>{t('shareAction')}</Button>}
-                      <Link className="btn ghost" href={`/p/${plan.token}`}>{t('answerAsMe')}</Link>
+                    {plan.chosen_slot && <div className="row"><Link className="btn primary" href={`/plan/studios#${manage}`}>{t('chooseStudio')} →</Link></div>}
+                    <div className="field">
+                      <label htmlFor="answer-link">{t('answerLink')}</label>
+                      <div className="linkrow">
+                        <input id="answer-link" className="control" readOnly value={answer} onFocus={(e) => e.target.select()} />
+                        <Button onClick={() => copy(answer)}>{t('copyLink')}</Button>
+                        {'share' in navigator && <Button variant="ghost" onClick={() => void navigator.share({ title: plan.title, url: answer }).catch(() => {})}>{t('shareAction')}</Button>}
+                      </div>
                     </div>
+                    <div className="row"><Link className="btn ghost" href={`/p/${plan.token}`}>{t('answerAsMe')}</Link></div>
                     <PlanResults plan={plan} action={(s) => (
-                      <Button aria-pressed={s.id === plan.chosen_slot} onClick={() => call('plan_decide', { p_item: s.id, p_on: s.id !== plan.chosen_slot })}>
+                      <Button variant={s.id === plan.chosen_slot ? 'primary' : 'ghost'} aria-pressed={s.id === plan.chosen_slot} onClick={() => call('plan_decide', { p_item: s.id, p_on: s.id !== plan.chosen_slot })}>
                         {t(s.id === plan.chosen_slot ? 'undo' : 'decide')}
                       </Button>
                     )} />
@@ -70,7 +74,7 @@ export default function Plan() {
                         <Button variant="ghost" onClick={() => call('plan_remove', { p_candidate: c.id })}>{t('remove')}</Button>
                       </>
                     )} />
-                    <PlanSettings plan={plan} manage={manage!} call={call} onDelete={async () => {
+                    <PlanSettings plan={plan} call={call} onDelete={async () => {
                       try { await must(backend().rpc('plan_delete', { p_manage: manage })); forgetPlanToken(); setDeleted(true) } catch (error) { fail(error) }
                     }} />
                     {plan.chosen_slot && <Claim manage={manage!} onDone={() => { forgetPlanToken(); setClaimed(true) }} />}
