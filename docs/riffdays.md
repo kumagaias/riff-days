@@ -34,7 +34,7 @@
 - 掲載データは手作業で追加する（`migrations/`）。各行に出典URLと確認日がある。
 - 載せるのは公式ページにある事実（名称、日付、会場、駅、部屋数、公式URL）だけにする。紹介文、写真、ロゴ、他社サイトの一覧は写さない。位置は駅や会場のおおよその座標。
 - フェスはエリア（`areas`列）で絞り込み、地図でも見られる（Leaflet + OpenStreetMap。地図を開くまで外部へは接続しない）。出演者は公式の出演者ページで発表済みの名前だけを載せる。
-- `make catalog-check` が公式ページの新しい店舗ページと今日以降の日付を報告する。GitHub Actionsの`catalog-check`が毎週月曜9時（日本時間）に実行し、確認するものがあると失敗して通知する。確認してから`migrations/`に追加し、`node scripts/catalog-check.mjs --update`で記録する。飲食店の情報は集めず、地図の検索を開く。
+- `make catalog-check` が公式ページの新しい店舗ページと今日以降の日付を報告する。GitHub Actionsの`catalog-check`が毎週月曜9時（日本時間）に実行し、ページに変化があると失敗して通知する。スタジオノア、ROCK IN JAPAN、JAPAN JAMはGitHubからの読み取りを拒否するため、手元の`make catalog-check`で確認する。確認してから`migrations/`に追加し、`node scripts/catalog-check.mjs --update`で記録する。飲食店の情報は集めず、地図の検索を開く。
 
 ---
 
