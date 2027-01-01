@@ -254,7 +254,7 @@ try {
     const manage = new URL(maker.url()).hash
     await maker.getByText('Add a studio option').click()
     await maker.getByLabel('Area, station or name').fill('恵比寿')
-    await maker.getByRole('button', { name: 'Add', exact: true }).first().click()
+    await maker.locator('li', { hasText: 'ノア恵比寿' }).getByRole('button', { name: 'Add', exact: true }).click()
     await maker.getByRole('heading', { name: 'Studio options' }).waitFor()
     const answer = await maker.getByLabel('Answer link (send this one)').inputValue()
     if (answer.includes(manage.slice(1))) problems.push('PRIVACY answer link carries the organizer token')
