@@ -17,7 +17,7 @@ Amplify deploy level: preview and production -> allowed (owner, 2026-12-31)
 
 ## Working Agreement
 
-- The GitHub repository stays private until submission; ask before making it public.
+- The GitHub repository is public (owner, 2027-01-01). Everything pushed is visible to anyone.
 - Prefer free tiers; small Bedrock and database charges are acceptable.
 - Every private table needs grants, RLS policies and negative permission tests.
 - Schema changes are new files in `migrations/` once a migration has been deployed.
