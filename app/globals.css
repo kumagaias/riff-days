@@ -156,13 +156,10 @@ h1 { word-break: auto-phrase; }
 }
 .menu > summary.btn::after { content: none; } .event-body strong { white-space: nowrap; }
 .slot small { display: block; font-weight: 400; }
-/* The first header link starts on the same line as the page content, whatever the page width. */
-@media (min-width: 720px) {
-  body { --content: 720px; }
-  body:has(main.landing) { --content: 1040px; }
-  .header:has(.links) .brand { min-width: calc((100% - var(--content)) / 2); }
-}
-@media (min-width: 800px) { body:has(main.poll-new) { --content: 940px; } }
+/* Public pages share one left edge, so the header stays put and lines up with every page. */
+body:not(:has(.shell)) main:not(.landing, .auth-page) { max-width: 1040px; grid-template-columns: minmax(0, 688px); }
+body:not(:has(.shell)) main.poll-new { grid-template-columns: minmax(0, 908px); }
+@media (min-width: 720px) { .header:has(.links) .brand { min-width: calc((100% - 1040px) / 2); } }
 html[data-pending] body { visibility: hidden; }
 /* A single section needs no rule above it. */
 main > .card:first-child { border-top: 0; padding-top: 0; }
