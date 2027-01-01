@@ -163,6 +163,19 @@ describe('v2', () => {
 })
 
 describe('v2 follow-up', () => {
+  it('closes the header menu on an outside press and on Escape', async () => {
+    const { default: Privacy } = await import('@/app/privacy/page')
+    render(<Providers><Privacy /></Providers>)
+    const menu = screen.getByLabelText('Menu').closest('details')!
+    for (const dismiss of [() => fireEvent.pointerDown(document.body), () => fireEvent.keyDown(document.body, { key: 'Escape' })]) {
+      menu.open = true
+      fireEvent.pointerDown(menu)
+      expect(menu.open).toBe(true)
+      dismiss()
+      expect(menu.open).toBe(false)
+    }
+  })
+
   it('guesses the country from the clock and opens the sign-in dialog from My bands', async () => {
     expect(['Asia/Tokyo', 'Europe/London', 'America/Toronto', 'America/Chicago', 'Australia/Perth', 'Asia/Seoul'].map(countryOfTimeZone)).toEqual(['JP', 'GB', 'CA', 'US', 'AU', ''])
     state.user = null
@@ -171,7 +184,12 @@ describe('v2 follow-up', () => {
     await shown('Sign in')
     await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'My bands' })) })
     expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeTruthy()
-    await press('Cancel')
+    const backdrop = () => screen.getByRole('dialog').parentElement!
+    fill('Email', 'a@example.com')
+    fireEvent.mouseDown(backdrop())
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    fill('Email', '')
+    await act(async () => { fireEvent.mouseDown(backdrop()) })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

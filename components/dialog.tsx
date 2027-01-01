@@ -13,7 +13,8 @@ export function Dialog({ label, onClose, children }: { label: string; onClose: (
     return () => { document.removeEventListener('keydown', onKey); previous?.focus() }
   }, [])
   return (
-    <div className="backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    // A stray press must not throw away what has been typed.
+    <div className="backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && ![...e.currentTarget.querySelectorAll('input')].some((i) => i.value)) onClose() }}>
       <div ref={ref} className="dialog card" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>{children}</div>
     </div>
   )

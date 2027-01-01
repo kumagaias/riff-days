@@ -1,12 +1,13 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { backend } from '@/lib/backend'
 import { AuthForm } from './auth-form'
 import { CountrySelect } from './country'
 import { useLoad } from './data'
 import { Dialog } from './dialog'
+import { useDismiss } from './dismiss'
 import { useApp } from './providers'
 import { Button } from './ui'
 
@@ -15,6 +16,8 @@ export function Header({ children }: { children?: React.ReactNode }) {
   const path = usePathname()
   // Undefined while checking, so the sign-in button does not flash for members.
   const user = useLoad(async () => (await backend().auth.getSession()).data.session?.user ?? null, [])
+  const menu = useRef<HTMLDetailsElement>(null)
+  useDismiss(menu, () => { if (menu.current) menu.current.open = false })
   // Where to go after signing in from the dialog; null while it is closed.
   const [after, setAfter] = useState<string | null>(null)
   // A full load, so every part of the page reads the new session.
@@ -36,7 +39,7 @@ export function Header({ children }: { children?: React.ReactNode }) {
         <CountrySelect />
         {user.data === null && <Button onClick={() => setAfter(path === '/' || path === '/auth' ? '/app' : path)}>{t('signIn')}</Button>}
         {/* Keyed by path so that following a link closes it. */}
-        <details key={path} className="menu">
+        <details key={path} ref={menu} className="menu">
           <summary className="btn ghost" aria-label={t('menu')}>☰</summary>
           <div>
             <p className="muted">{t('language')}</p>

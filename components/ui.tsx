@@ -1,5 +1,6 @@
 'use client'
-import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useId, useState, type ButtonHTMLAttributes, type ReactNode, useRef } from 'react'
+import { useDismiss } from './dismiss'
 
 export function Button({ variant = 'primary', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' }) {
   return <button type="button" {...props} className={`btn ${variant} ${props.className ?? ''}`} />
@@ -24,6 +25,9 @@ export type Option = { value: string; label: string; short?: string }
 export function Select({ label, value, options, onChange }: { label: string; value: string; options: Option[]; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false)
   const id = useId()
+  const box = useRef<HTMLDivElement>(null)
+  // Blur covers keyboard users; Safari does not focus a clicked button, so outside presses are watched too.
+  useDismiss(box, () => setOpen(false))
   const current = options.find((o) => o.value === value)
   const step = (delta: number) => {
     const at = options.findIndex((o) => o.value === value)
@@ -31,7 +35,7 @@ export function Select({ label, value, options, onChange }: { label: string; val
     if (next) onChange(next.value)
   }
   return (
-    <div className="field select" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
+    <div ref={box} className="field select" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
       <span id={`${id}l`}>{label}</span>
       <button type="button" className="control" role="combobox" aria-expanded={open} aria-controls={`${id}list`} aria-labelledby={`${id}l ${id}v`}
         onClick={() => setOpen(!open)}
