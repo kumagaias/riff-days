@@ -28,3 +28,6 @@ amplify.local.json
 .terraform/
 *.tfplan
 *.tfstate*
+
+# private handoff package: never commit or upload
+docs/riffdays_v2_handoff/

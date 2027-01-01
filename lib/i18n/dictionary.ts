@@ -1,5 +1,8 @@
+import { v2 } from './v2'
+
 /** Every entry carries both languages: [ja, en]. */
 export const dictionary = {
+  ...v2,
   tagline: ['社会人バンドのための、もうひとりのメンバー。', "Your band's extra member."],
   subcopy: ['調整と管理の時間を減らして、音楽の時間を増やす。', 'More time for music. Less time managing it.'],
   signIn: ['ログイン', 'Sign in'], signUp: ['アカウント作成', 'Create account'], signOut: ['ログアウト', 'Sign out'],
@@ -15,7 +18,7 @@ export const dictionary = {
   headline: ['次のスタジオまで、リンク1本。', 'One link to your next rehearsal.'], lead: ['社会人バンドの日程、スタジオ、曲決め、録音を一か所にまとめます。', 'Dates, studio, song choices and recordings for bands with day jobs, in one place.'],
   stepDatesWhy: ['登録していないメンバーも○△×で答えられます。', 'People without an account can answer too.'], stepStudioWhy: ['よく使う店の公式予約ページと、決まった予約をみんなで共有。', 'Your usual studios, their booking pages, and what is booked.'], stepSongsWhy: ['やりたい曲を出し合い、「弾けるか」まで聞いて決めます。', 'Propose songs and see who can actually play them.'], stepRecordingsWhy: ['練習の録音に「1:23 走ってる」と時刻つきで書き込めます。', 'Pin comments like “1:23 rushing” to your takes.'],
   startOwn: ['自分のバンドで使う', 'Use it with your band'], sessionHistory: ['練習の履歴', 'Past sessions'], sampleAudio: ['見本のため音声はありません。', 'Sample only; no audio.'],
-  nextSession: ['次のスタジオ', 'Next session'], undecided: ['日程調整中', 'Date not set'], answerDates: ['候補に○△×を付けてください', 'Mark the dates below'], venueUndecided: ['スタジオ未定', 'Studio not set'],
+  nextSession: ['次のスタジオ', 'Next rehearsal'], undecided: ['日程調整中', 'Date not set'], answerDates: ['候補に○△×を付けてください', 'Mark the dates below'], venueUndecided: ['スタジオ未定', 'Studio not set'],
   stepDates: ['日程を合わせる', 'Pick a date'], stepStudio: ['スタジオを決める', 'Book a studio'], stepSongs: ['曲を決める', 'Choose songs'], stepRecordings: ['録音を聴き返す', 'Review recordings'],
   noDates: ['候補日はまだありません。', 'No candidate dates yet.'], yourAnswer: ['あなたの回答', 'your answer'], canCome: ['参加できる', 'Can come'], maybeCome: ['調整が必要', 'Maybe'], cannotCome: ['参加できない', 'Cannot come'], guest: ['ゲスト', 'guest'],
   noCandidates: ['候補曲はまだありません。', 'No song candidates yet.'], want: ['やりたい', 'I want it'], wantCount: ['やりたい', 'Want'], partOk: ['弾ける', 'Can play'], partPractice: ['練習すれば', 'With practice'], partNo: ['難しい', 'Too hard'], chosen: ['決定', 'Chosen'], choose: ['この曲に決める', 'Choose'], unchoose: ['決定を外す', 'Undo choice'], listen: ['参考を聴く', 'Listen'], propose: ['候補に出す', 'Propose'], songTitle: ['曲名', 'Song title'], artist: ['アーティスト', 'Artist'], refUrl: ['参考URL（https）', 'Reference URL (https)'],

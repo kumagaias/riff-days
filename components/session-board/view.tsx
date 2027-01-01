@@ -20,12 +20,13 @@ export function Step({ n, title, children }: { n: number; title: string; childre
 const RESERVATION: Record<string, Key> = { NONE: 'NONE', REQUESTED: 'REQUESTED', BOOKED: 'BOOKED', CANCELLED: 'CANCELLED_BOOKING' }
 
 /** The one screen members, guests and the demo share: date, studio, songs, recordings. */
-export function SessionView({ data, timezone, onAnswer, onVote, slotExtra, songExtra, dateFooter, studio, songFooter, recordings }: {
+export function SessionView({ data, timezone, onAnswer, onVote, slotExtra, slotNote, songExtra, dateFooter, studio, songFooter, recordings }: {
   data: BoardData
   timezone: string
   onAnswer: (slotId: string, a: Availability) => void
   onVote: (songId: string, vote: Partial<SongVote>) => void
   slotExtra?: (slot: BoardSlot) => ReactNode
+  slotNote?: (slot: BoardSlot) => ReactNode
   songExtra?: (song: BoardSong) => ReactNode
   dateFooter?: ReactNode
   studio?: ReactNode
@@ -42,7 +43,7 @@ export function SessionView({ data, timezone, onAnswer, onVote, slotExtra, songE
           : <><span>{t('nextSession')}</span><strong>{t('undecided')}</strong><span>{t('answerDates')}</span></>}
       </p>
       <Step n={1} title={t('stepDates')}>
-        <Dates data={data} timezone={timezone} onAnswer={onAnswer} extra={slotExtra} />
+        <Dates data={data} timezone={timezone} onAnswer={onAnswer} extra={slotExtra} note={slotNote} />
         {dateFooter}
       </Step>
       <Step n={2} title={t('stepStudio')}>

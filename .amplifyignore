@@ -3,3 +3,6 @@ docs/hackathon/
 coverage/
 tests/
 infra/
+
+# docs and private handoff material are not part of the app
+docs/

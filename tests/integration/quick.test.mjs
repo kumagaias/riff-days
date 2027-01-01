@@ -10,10 +10,11 @@ const ok = async (query) => { const { data, error } = await query; assert.ifErro
 const fails = async (query) => assert.ok((await query).error)
 
 test('anyone makes a poll, answers it through the link, and reads nothing else', async () => {
-  const create = (p_starts, p_hours = 2) => anon.rpc('quick_create', { p_title: 'Studio', p_starts, p_hours })
+  const create = (p_starts, p_hours = 2) => anon.rpc('plan_create', { p_title: 'Studio', p_starts, p_hours })
   await fails(create([]))
   await fails(create(Array(21).fill('2027-03-01T10:00:00Z')))
-  const token = await ok(create(['2027-03-08T10:00:00Z', '2027-03-01T10:00:00Z']))
+  const manage = await ok(create(['2027-03-08T10:00:00Z', '2027-03-01T10:00:00Z']))
+  const { token } = await ok(anon.rpc('plan_get', { p_manage: manage }))
   const mine = secret()
   const first = await ok(anon.rpc('quick_get', { p_token: token, p_secret: mine }))
   assert.equal(first.me, null)
@@ -28,7 +29,7 @@ test('anyone makes a poll, answers it through the link, and reads nothing else',
   assert.deepEqual(after.slots[0].answers, [{ name: 'Hana', a: 'yes', guest: false }])
   await fails(answer({}, 'short'))
   await fails(anon.rpc('quick_get', { p_token: 'wrong' }))
-  for (const table of ['quick_polls', 'quick_slots', 'quick_people']) {
+  for (const table of ['quick_polls', 'quick_slots', 'quick_people', 'quick_candidates']) {
     const { data, error } = await anon.from(table).select()
     assert.ok(error || data.length === 0)
   }

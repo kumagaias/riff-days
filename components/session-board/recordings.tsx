@@ -64,7 +64,7 @@ export function Recordings({ bandId, admin }: { bandId: string; admin: boolean }
         {(list) => (
           <>
             {list.map((r) => (
-              <Take key={r.id} recording={r} me={profile.id} canRemove={admin || r.uploaded_by === profile.id}
+              <Take key={r.id} bandId={bandId} recording={r} me={profile.id} canRemove={admin || r.uploaded_by === profile.id}
                 onRemove={() => remove(r.id)} onChange={state.reload} />
             ))}
             {!list.length && <p className="muted">{t('empty')}</p>}
@@ -75,8 +75,8 @@ export function Recordings({ bandId, admin }: { bandId: string; admin: boolean }
   )
 }
 
-function Take({ recording, me, canRemove, onRemove, onChange }: { recording: Recording; me: string; canRemove: boolean; onRemove: () => void; onChange: () => void }) {
-  const { t, fail } = useApp()
+function Take({ bandId, recording, me, canRemove, onRemove, onChange }: { bandId: string; recording: Recording; me: string; canRemove: boolean; onRemove: () => void; onChange: () => void }) {
+  const { t, fail, toast } = useApp()
   const audio = useRef<HTMLAudioElement>(null)
   const [url, setUrl] = useState('')
   const [at, setAt] = useState(0)
@@ -90,6 +90,12 @@ function Take({ recording, me, canRemove, onRemove, onChange }: { recording: Rec
   function seek(seconds: number) {
     if (audio.current) audio.current.currentTime = seconds
     else { jump.current = seconds; void open() }
+  }
+  async function addTask(c: Comment) {
+    try {
+      await must(backend().from('tasks').insert({ band_id: bandId, title: `${recording.title} ${clock(c.at_seconds)} ${c.body}`.slice(0, 200) }))
+      toast('taskAdded')
+    } catch (error) { fail(error) }
   }
   async function comment(e: React.FormEvent) {
     e.preventDefault()
@@ -110,7 +116,7 @@ function Take({ recording, me, canRemove, onRemove, onChange }: { recording: Rec
           onLoadedMetadata={(e) => { if (jump.current) e.currentTarget.currentTime = jump.current; jump.current = 0 }}
           onTimeUpdate={(e) => { if (!body) setAt(Math.floor(e.currentTarget.currentTime)) }} />
         : <Button variant="ghost" onClick={open}>▶ {t('play')}</Button>}
-      <CommentList comments={recording.recording_comments} onSeek={seek} />
+      <CommentList comments={recording.recording_comments} onSeek={seek} onTask={addTask} />
       {url && (
         <form className="row say" onSubmit={comment}>
           <b>{clock(at)}</b>
@@ -122,13 +128,15 @@ function Take({ recording, me, canRemove, onRemove, onChange }: { recording: Rec
   )
 }
 
-export function CommentList({ comments, onSeek }: { comments: Comment[]; onSeek?: (seconds: number) => void }) {
+export function CommentList({ comments, onSeek, onTask }: { comments: Comment[]; onSeek?: (seconds: number) => void; onTask?: (c: Comment) => void }) {
+  const { t } = useApp()
   return (
     <ul className="list">
       {[...comments].sort((a, b) => a.at_seconds - b.at_seconds).map((c) => (
         <li key={c.id}>
           <button type="button" className="time" onClick={() => onSeek?.(c.at_seconds)}>{clock(c.at_seconds)}</button>
           <span>{c.body} <span className="muted">{c.profiles?.display_name}</span></span>
+          {onTask && <Button variant="ghost" onClick={() => onTask(c)}>{t('makeTask')}</Button>}
         </li>
       ))}
     </ul>

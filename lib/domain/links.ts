@@ -1,0 +1,9 @@
+/** External searches we link to instead of collecting the data ourselves. */
+export const mapSearch = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query.trim())}`
+export const webSearch = (query: string) => `https://www.google.com/search?q=${encodeURIComponent(query.trim())}`
+
+/** Case-insensitive match of every typed word against any of the fields. */
+export function matches(fields: string[], query: string): boolean {
+  const text = fields.join(' ').toLowerCase()
+  return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
+}

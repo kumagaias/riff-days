@@ -58,6 +58,9 @@ export default function Demo() {
         <h1>{data.band}</h1>
         <p className="muted">{t('demoNote')}</p>
         <SessionView data={data} timezone="Asia/Tokyo" onAnswer={answer} onVote={vote}
+          slotNote={(s) => (s.id === 'd2'
+            ? <p className="clash">⚠ {t('clash')}: {t('demoClash')} <small>{t('onlyYouSee')}</small></p>
+            : null)}
           recordings={
             <article className="take">
               <h3>{locale === 'ja' ? '1月の通し（例）' : 'January run-through (sample)'}</h3>

@@ -24,8 +24,8 @@ export default function NewPoll() {
     try {
       // datetime-local is the visitor's own clock; Date reads it the same way.
       const starts = dates.filter(Boolean).map((d) => new Date(d).toISOString())
-      const token = await must<string>(backend().rpc('quick_create', { p_title: title.trim(), p_starts: starts, p_hours: Number(hours) }))
-      router.push(`/p/${token}`)
+      const manage = await must<string>(backend().rpc('plan_create', { p_title: title.trim(), p_starts: starts, p_hours: Number(hours) }))
+      router.push(`/plan#${manage}`)
     } catch (error) { fail(error); setBusy(false) }
   }
   // Each added date starts as the previous one, so a week later is two taps.

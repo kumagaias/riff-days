@@ -1,18 +1,18 @@
 import type { Metadata, Viewport } from 'next'
-import { Barlow_Condensed } from 'next/font/google'
+import { Noto_Sans_JP } from 'next/font/google'
 import type { ReactNode } from 'react'
 import { Providers } from '@/components/providers'
 import './globals.css'
 
 // Downloaded at build time and served from this site.
-const display = Barlow_Condensed({ subsets: ['latin'], weight: ['800'], variable: '--font-display' })
+const display = Noto_Sans_JP({ subsets: ['latin'], weight: ['800', '900'], variable: '--font-display' })
 
 export const metadata: Metadata = {
   title: { default: 'riffdays', template: '%s | riffdays' },
   description: '次のスタジオまで、リンク1本。日程・スタジオ・曲決め・録音を一か所に。One link to your next rehearsal.',
   icons: { icon: '/icon.svg' },
 }
-export const viewport: Viewport = { themeColor: '#f1ecdf', width: 'device-width', initialScale: 1 }
+export const viewport: Viewport = { themeColor: '#171b1a', width: 'device-width', initialScale: 1 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

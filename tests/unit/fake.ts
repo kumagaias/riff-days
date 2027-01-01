@@ -16,7 +16,7 @@ function query(table: string) {
       return Promise.resolve({ data: state.error ? null : data, error: state.error }).then(resolve)
     },
   }
-  for (const op of ['select', 'order', 'limit', 'gte', 'neq', 'is', 'delete']) {
+  for (const op of ['select', 'order', 'limit', 'gte', 'lte', 'or', 'range', 'neq', 'is', 'delete']) {
     chain[op] = (...args: unknown[]) => { if (op === 'delete') calls.push({ name: `${table}.delete`, args }); return chain }
   }
   for (const op of ['insert', 'update', 'upsert']) {

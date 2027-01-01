@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { backend } from '@/lib/backend'
 import type { BoardData, SongVote } from '@/lib/domain/board'
 import type { Availability } from '@/lib/domain/poll'
-import { zonedToUtc } from '@/lib/domain/time'
+import { overlaps, zonedToUtc } from '@/lib/domain/time'
+import { agenda } from '@/lib/queries'
 import { safeUrl } from '@/lib/domain/url'
 import { useBand } from '../band'
 import { must, useLoad } from '../data'
@@ -24,6 +25,13 @@ export function MemberBoard() {
   const { band, admin } = useBand()
   const [link, setLink] = useState('')
   const state = useLoad(() => must<BoardData>(backend().rpc('member_board', { p_band: band.id })), [band.id])
+
+  // Only the viewer's own plans: row level security returns nothing else, and nothing is shared.
+  const mine = useLoad(() => agenda(new Date().toISOString()), [band.id])
+  const busyWith = (slot: { starts_at: string; ends_at: string }) => [
+    ...(mine.data?.events ?? []).map((e) => ({ ...e, label: `${e.bands?.name ?? ''} ${e.title}` })),
+    ...(mine.data?.personal ?? []),
+  ].filter((o) => overlaps(o, slot)).map((o) => o.label)
 
   async function run(action: () => Promise<unknown>) {
     try { await action(); state.reload() } catch (error) { fail(error); return false }
@@ -77,6 +85,10 @@ export function MemberBoard() {
       <Loaded state={state}>
         {(data) => (
           <SessionView data={data} timezone={profile.timezone} onAnswer={answer} onVote={vote}
+            slotNote={(s) => {
+              const busy = busyWith(s)
+              return busy.length ? <p className="clash">⚠ {t('clash')}: {busy.join(', ')} <small>{t('onlyYouSee')}</small></p> : null
+            }}
             slotExtra={admin ? (s) => <Button onClick={() => run(() => must(backend().rpc('confirm_poll', { p_poll: s.poll_id, p_slot: s.id })))}>{t('confirmSlot')}</Button> : undefined}
             dateFooter={
               <RecordForm reset submit={t('addSlot')} onSubmit={addDate} fields={[

@@ -56,7 +56,7 @@ describe('next session', () => {
   })
 
   it('a visitor without an account makes a date poll and answers it', async () => {
-    state.rpc = { ...state.rpc, quick_create: 'q1', quick_get: { title: 'February', slots: data.slots, me: null } }
+    state.rpc = { ...state.rpc, plan_create: 'q1', quick_get: { title: 'February', slots: data.slots, candidates: [], chosen_slot: null, chosen_candidate: null, me: null } }
     const { default: NewPoll } = await import('@/app/new/page')
     render(<Providers><NewPoll /></Providers>)
     await shown('New date poll')
@@ -65,7 +65,7 @@ describe('next session', () => {
     await press('Add an option')
     expect((screen.getByLabelText('Option 2') as HTMLInputElement).value).toBe('2027-02-13T19:00')
     await submit('Create the link')
-    expect(called('rpc.quick_create')[0]!.args[0]).toMatchObject({ p_title: 'February', p_hours: 2 })
+    expect(called('rpc.plan_create')[0]!.args[0]).toMatchObject({ p_title: 'February', p_hours: 2 })
     cleanup()
     const { default: Poll } = await import('@/app/p/[token]/page')
     render(<Providers><Poll /></Providers>)

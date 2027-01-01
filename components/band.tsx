@@ -15,7 +15,7 @@ const Context = createContext<BandState | null>(null)
 export const useBand = () => useContext(Context)!
 
 const TABS: { path: string; key: Key }[] = [
-  { path: '', key: 'nextSession' }, { path: '/lives', key: 'lives' }, { path: '/songs', key: 'songs' },
+  { path: '', key: 'nextSession' }, { path: '/lives', key: 'lives' }, { path: '/gather', key: 'gather' }, { path: '/songs', key: 'songs' },
   { path: '/members', key: 'members' }, { path: '/rehearsals', key: 'sessionHistory' }, { path: '/about', key: 'overview' }, { path: '/website', key: 'website' },
 ]
 

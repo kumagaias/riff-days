@@ -14,7 +14,7 @@ type Mode = 'signIn' | 'signUp' | 'forgot' | 'reset'
 /** Only same-site paths, so a crafted link cannot send a signed-in user elsewhere. */
 function nextPath(): string {
   const next = new URLSearchParams(window.location.search).get('next') ?? ''
-  return /^\/(app|join)(\/[\w-]*)*$/.test(next) ? next : '/app'
+  return /^\/(app|join|plan|discover)(\/[\w-]*)*$/.test(next) ? next : '/app'
 }
 
 export default function AuthPage() {

@@ -19,6 +19,7 @@ const NAV: { href: string; key: Key; path: string }[] = [
   { href: '/app', key: 'home', path: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z' },
   { href: '/app/calendar', key: 'calendar', path: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4' },
   { href: '/app/bands', key: 'bands', path: 'M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-4 3-6 6-6s6 2 6 6M17 11a3 3 0 100-6M16 14c3 0 6 2 6 6' },
+  { href: '/discover', key: 'discover', path: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4' },
   { href: '/app/more', key: 'more', path: 'M4 6h16M4 12h16M4 18h16' },
 ]
 

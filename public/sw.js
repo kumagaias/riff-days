@@ -1,5 +1,5 @@
 // Caches static assets and the offline viewer only. API and auth responses are never cached.
-const CACHE = 'riffdays-v1'
+const CACHE = 'riffdays-v2'
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
