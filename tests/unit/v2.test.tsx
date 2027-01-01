@@ -167,7 +167,7 @@ describe('v2 follow-up', () => {
     fill('Title', 'Tonight')
     await press(today)
     await act(async () => { fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '00:00' } }) })
-    await shown('Already past')
+    await shown('Past')
     expect((screen.getByRole('button', { name: 'Create the link' }) as HTMLButtonElement).disabled).toBe(true)
   })
 

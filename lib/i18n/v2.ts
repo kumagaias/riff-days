@@ -31,7 +31,7 @@ export const v2 = {
   festDayLabel: ['日にち', 'Day'], freeAll: ['全員が空いている時間', 'When everyone is free'], noFree: ['30分以上の共通の空き時間はありません。', 'No shared break of 30 minutes or more.'],
   addAct: ['出演者を追加', 'Add an act'], actName: ['出演者', 'Act'], stageName: ['ステージ', 'Stage'], actStarts: ['開演', 'From'], actEnds: ['終演', 'To'], wantSee: ['見たい', 'Want to see'], noActs: ['まだ出演者がありません。', 'No acts yet.'],
   addChosen: ['選んだ日を候補に追加', 'Add the chosen days'],
-  pastTime: ['過ぎた時刻です', 'Already past'],
+  pastTime: ['過去です', 'Past'],
   discover: ['さがす', 'Discover'], gather: ['あつまる', 'Gather'], areaPlay: ['あわせる', 'Play'],
   matrix: ['みんなの回答を表で見る', 'See everyone by date'], clash: ['あなたの予定と重なっています', 'Clashes with your plans'], onlyYouSee: ['（あなたにだけ表示）', '(only you see this)'],
   makeTask: ['練習タスクにする', 'Make a task'], taskAdded: ['練習タスクに追加しました', 'Added to practice tasks'],
