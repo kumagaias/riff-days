@@ -35,7 +35,11 @@ export function Providers({ children }: { children: ReactNode }) {
   const fail = useCallback((error: unknown) => setMessage({ key: errorKey(error), id: Date.now(), bad: true }), [])
   const confirm = useCallback((text: string) => new Promise<boolean>((done) => setAsk({ text, done })), [])
 
-  useEffect(() => { document.documentElement.lang = locale }, [locale])
+  useEffect(() => {
+    document.documentElement.lang = locale
+    // The first pass after hydration still has the server's language; wait for the reader's.
+    if (locale === browserLocale()) delete document.documentElement.dataset.pending
+  }, [locale])
   useEffect(() => {
     if (!message) return
     const timer = setTimeout(() => setMessage(null), 4000)

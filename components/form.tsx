@@ -8,7 +8,7 @@ export type Field = {
   type?: 'text' | 'textarea' | 'number' | 'date' | 'time' | 'datetime-local' | 'checkbox' | 'select' | 'email' | 'password' | 'url'
   options?: Option[]
   required?: boolean
-  max?: number
+  max?: number; autoComplete?: string
 }
 export type Values = Record<string, string | boolean>
 
@@ -51,7 +51,7 @@ export function RecordForm({ fields, initial, submit, onSubmit, reset }: {
           )
         }
         const common = {
-          value: String(value), required: f.required, className: 'control',
+          value: String(value), required: f.required, className: 'control', autoComplete: f.autoComplete,
           onChange: (e: { target: { value: string } }) => set(f.name, e.target.value),
         }
         return (

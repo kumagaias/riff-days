@@ -17,6 +17,7 @@ import { parseClock } from '@/lib/domain/board'
 import { onDays, toIcs } from '@/lib/domain/ics'
 import { distanceKm, flag, monthsAfter, sortShows } from '@/lib/domain/shows'
 import { clashing, freeTime } from '@/lib/domain/fest'
+import { firstPaint } from '@/lib/i18n/first-paint'
 import { mapSearch, matches, webSearch } from '@/lib/domain/links'
 
 const slot = { id: 'd1', poll_id: 'p', poll: '', starts_at: event.starts_at, ends_at: event.ends_at, place: '', answers: [{ name: 'Ben', a: 'yes', guest: false }] }
@@ -160,6 +161,14 @@ describe('v2', () => {
 })
 
 describe('v2 follow-up', () => {
+  it('hides the prerendered Japanese until the reader\'s language is on screen', async () => {
+    window.localStorage.setItem('riffdays.locale', 'en')
+    new Function(firstPaint)()
+    expect(document.documentElement.hasAttribute('data-pending')).toBe(true)
+    render(<Providers><p>page</p></Providers>)
+    expect(document.documentElement.hasAttribute('data-pending')).toBe(false)
+  })
+
   it('does not offer a time that has already gone by today', async () => {
     const { default: NewPoll } = await import('@/app/new/page')
     render(<Providers><NewPoll /></Providers>)

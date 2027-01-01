@@ -20,6 +20,7 @@ const shown = (text: string | RegExp) => waitFor(() => expect(screen.getAllByTex
 const inApp = (page: ReactNode, id = 'b1') => { nav.params.id = id; return render(<Providers><AppShell>{page}</AppShell></Providers>) }
 const inBand = (page: ReactNode) => inApp(<BandRoom>{page}</BandRoom>)
 const press = async (name: string | RegExp, index = 0) => act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[index]!) })
+const inPage = async (name: string) => act(async () => { fireEvent.click(within(document.querySelector('main')!).getAllByRole('button', { name })[0]!) })
 const fill = (label: string | RegExp, value: string, index = 0) => fireEvent.change(screen.getAllByLabelText(label)[index]!, { target: { value } })
 const submit = async (button: string, index = 0) => act(async () => { fireEvent.submit(screen.getAllByRole('button', { name: button })[index]!.closest('form')!) })
 const choose = async (label: RegExp, option: string | RegExp) => {
@@ -76,12 +77,12 @@ describe('public screens', () => {
     fill('Display name', 'Aki'); fill('Email', 'a@example.com'); fill(/Password/, 'x'.repeat(10))
     await submit('Create account')
     expect(called('auth.signUp')).toHaveLength(1)
-    await press('Sign in')
+    await inPage('Sign in')
     await press('Reset password')
     fill('Email', 'a@example.com')
     await submit('Send reset email')
     await shown(/reset email is on its way/)
-    await press('Sign in')
+    await inPage('Sign in')
     state.error = { code: 'INVALID_EMAIL_OR_PASSWORD' }
     fill('Email', 'a@example.com'); fill(/Password/, 'x'.repeat(10))
     await submit('Sign in')

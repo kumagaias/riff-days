@@ -3,6 +3,7 @@ import { Noto_Sans_JP } from 'next/font/google'
 import type { ReactNode } from 'react'
 import { Providers } from '@/components/providers'
 import { Site } from '@/components/site'
+import { firstPaint } from '@/lib/i18n/first-paint'
 import './globals.css'
 
 // Downloaded at build time and served from this site.
@@ -17,7 +18,8 @@ export const viewport: Viewport = { themeColor: '#171b1a', width: 'device-width'
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ja" className={display.variable}>
+    <html lang="ja" className={display.variable} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: firstPaint }} /></head>
       <body><Providers><Site>{children}</Site></Providers></body>
     </html>
   )

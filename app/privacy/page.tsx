@@ -2,7 +2,7 @@
 import { Header } from '@/components/brand'
 import { useApp } from '@/components/providers'
 
-const ISSUES = 'https://github.com/kumagaias/riff-days/issues'
+const CONTACT = 'https://kumagaias.com/#/contact'
 
 const PAGE = {
   ja: {
@@ -42,7 +42,7 @@ export default function Privacy() {
       <main>
         <h1>{page.title}</h1>
         {page.parts.map(([heading, body]) => <section key={heading}><h2>{heading}</h2><p>{body}</p></section>)}
-        <p><a href={ISSUES} target="_blank" rel="noopener noreferrer">{page.contact}</a></p>
+        <p><a href={CONTACT} target="_blank" rel="noopener noreferrer">{page.contact}</a></p>
       </main>
     </>
   )

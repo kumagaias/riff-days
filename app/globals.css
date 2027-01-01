@@ -154,3 +154,24 @@ h1 { word-break: auto-phrase; }
 }
 .menu > summary.btn::after { content: none; } .event-body strong { white-space: nowrap; }
 .slot small { display: block; font-weight: 400; }
+/* The first header link starts on the same line as the page content, whatever the page width. */
+@media (min-width: 720px) {
+  body { --content: 720px; }
+  body:has(main.landing) { --content: 1040px; }
+  .header:has(.links) .brand { min-width: calc((100% - var(--content)) / 2); }
+}
+@media (min-width: 800px) { body:has(main.poll-new) { --content: 940px; } }
+html[data-pending] body { visibility: hidden; }
+/* A single section needs no rule above it. */
+main > .card:first-child { border-top: 0; padding-top: 0; }
+main.auth-page { max-width: 400px; padding-top: 48px; }
+.auth { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
+.auth :is(h1, h2) { margin: 0; text-align: center; font-size: 1.8rem; }
+.auth .form { grid-template-columns: minmax(0, 1fr); }
+.auth .form .btn { flex: 1; min-height: 52px; }
+.auth-links { display: grid; justify-items: center; }
+.auth-links p { margin: 0; }
+.textlink { background: none; border: 0; padding: 0 4px; min-height: 44px; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+/* .card draws a rule above itself; a dialog needs none. */
+.dialog.card { border-top: 0; padding: 20px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.dialog-close { justify-self: end; min-width: 44px; min-height: 44px; margin: -12px -12px -8px 0; background: none; border: 0; color: var(--muted); font-size: 1.6rem; cursor: pointer; }
