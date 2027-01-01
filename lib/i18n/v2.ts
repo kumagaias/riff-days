@@ -19,6 +19,8 @@ export const v2 = {
   gatherNote: ['案内メモ', 'Notes for everyone'], spotNote: ['集合時刻・予算などのメモ', 'Time, budget or other note'],
   homeCountry: ['よく行く国', 'Home country'], notSet: ['指定しない', 'Not set'],
   privacy: ['利用とプライバシー', 'Terms and privacy'], demoGather: ['さがして、あつまる（例）', 'Discover and gather (sample)'],
+  pickDates: ['候補にする日をタップしてください（複数選べます）', 'Tap the days to offer (pick as many as you like)'], prevMonth: ['前の月', 'Previous month'], nextMonth: ['次の月', 'Next month'],
+  startTime: ['開始時刻', 'Start time'], anotherTime: ['別の時刻を追加', 'Add another time'],
   discover: ['さがす', 'Discover'], gather: ['あつまる', 'Gather'], areaPlay: ['あわせる', 'Play'],
   matrix: ['みんなの回答を表で見る', 'See everyone by date'], clash: ['あなたの予定と重なっています', 'Clashes with your plans'], onlyYouSee: ['（あなたにだけ表示）', '(only you see this)'],
   makeTask: ['練習タスクにする', 'Make a task'], taskAdded: ['練習タスクに追加しました', 'Added to practice tasks'],

@@ -64,7 +64,14 @@ const a = await session()
 let bandUrl, liveUrl, invite
 const slug = `e2e-${stamp}`
 try {
-  await step('landing and sign up', async () => {
+  /** Tap a day in the poll calendar, paging forward until its month shows. */
+async function pick(page, day) {
+  const button = page.getByRole('button', { name: day, exact: true })
+  for (let i = 0; i < 24 && !(await button.count()); i++) await page.getByRole('button', { name: 'Next month' }).click()
+  await button.click()
+}
+
+await step('landing and sign up', async () => {
     await a.goto(base)
     await shot(a, '01-landing')
     await a.goto(`${base}/auth`)
@@ -245,9 +252,8 @@ try {
     const maker = await session()
     await maker.goto(`${base}/new`)
     await maker.getByLabel('Title').fill('E2E quick poll')
-    await maker.getByLabel('Option 1').fill('2027-02-27T19:00')
-    await maker.getByRole('button', { name: 'Add an option' }).click()
-    await maker.getByLabel('Option 2').fill('2027-03-06T19:00')
+    await pick(maker, 'February 27, 2027')
+    await pick(maker, 'March 6, 2027')
     await shot(maker, '22-new-poll')
     await maker.getByRole('button', { name: 'Create the link' }).click()
     await maker.waitForURL(/\/plan#[0-9a-f]{64}$/)
@@ -297,7 +303,7 @@ try {
     const gone = await session()
     await gone.goto(`${base}/new`)
     await gone.getByLabel('Title').fill('E2E quick poll')
-    await gone.getByLabel('Option 1').fill('2027-02-27T19:00')
+    await pick(gone, 'February 27, 2027')
     await gone.getByRole('button', { name: 'Create the link' }).click()
     await gone.waitForURL(/\/plan#/)
     await gone.getByRole('button', { name: 'Delete this plan' }).click()

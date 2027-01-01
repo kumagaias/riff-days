@@ -117,3 +117,9 @@ main.landing { max-width: 1040px; gap: 48px; padding-top: 24px; }
 .pillars li { border-top: 2px solid var(--accent); padding-top: 12px; display: grid; gap: 10px; align-content: start; } .pillars p { margin: 0; color: var(--muted); } .pillars img { width: 100%; height: auto; border-radius: var(--radius); }
 .pillars a { font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 h1 { word-break: auto-phrase; }
+.picker { display: grid; gap: 12px; } .picker p { margin: 0; }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.day { min-height: 44px; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); color: var(--text); font: inherit; cursor: pointer; }
+.day[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 900; }
+.day:disabled { opacity: .35; cursor: default; }
+.control.slot-time { width: 8em; }

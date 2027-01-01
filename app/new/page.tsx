@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { Header } from '@/components/brand'
 import { must } from '@/components/data'
+import { DatePicker, type Option } from '@/components/date-picker'
 import { useApp } from '@/components/providers'
 import { Button, Select } from '@/components/ui'
 import { backend } from '@/lib/backend'
@@ -14,7 +15,8 @@ export default function NewPoll() {
   const { t, fail } = useApp()
   const router = useRouter()
   const [title, setTitle] = useState('')
-  const [dates, setDates] = useState([''])
+  const [options, setOptions] = useState<Option[]>([])
+  const [startTime, setStartTime] = useState('19:00')
   const [hours, setHours] = useState('2')
   const [busy, setBusy] = useState(false)
 
@@ -22,15 +24,12 @@ export default function NewPoll() {
     event.preventDefault()
     setBusy(true)
     try {
-      // datetime-local is the visitor's own clock; Date reads it the same way.
-      const starts = dates.filter(Boolean).map((d) => new Date(d).toISOString())
+      // A date and time without a zone is read as the visitor's own clock.
+      const starts = options.map((o) => new Date(`${o.date}T${o.time || startTime}`).toISOString())
       const manage = await must<string>(backend().rpc('plan_create', { p_title: title.trim(), p_starts: starts, p_hours: Number(hours) }))
       router.push(`/plan#${manage}`)
     } catch (error) { fail(error); setBusy(false) }
   }
-  // Each added date starts as the previous one, so a week later is two taps.
-  const add = () => setDates((d) => [...d, d.at(-1) ?? ''])
-
   return (
     <>
       <Header />
@@ -42,19 +41,10 @@ export default function NewPoll() {
             <span>{t('pollName')}</span>
             <input className="control" required maxLength={80} value={title} placeholder={t('pollNameHint')} onChange={(e) => setTitle(e.target.value)} />
           </label>
-          {dates.map((value, i) => (
-            <label key={i} className="field wide">
-              <span>{t('candidate')} {i + 1}</span>
-              <input className="control" type="datetime-local" required={i === 0} value={value}
-                onChange={(e) => setDates((d) => d.map((old, j) => (j === i ? e.target.value : old)))} />
-            </label>
-          ))}
-          <div className="row">
-            <Button variant="ghost" disabled={dates.length >= MAX_DATES} onClick={add}>{t('addCandidate')}</Button>
-          </div>
+          <DatePicker value={options} max={MAX_DATES} startTime={startTime} onStartTime={setStartTime} onChange={setOptions} />
           <Select label={t('length')} value={hours} onChange={setHours}
             options={['1', '2', '3', '4', '6'].map((h) => ({ value: h, label: `${h}${t('hours')}` }))} />
-          <div className="row"><Button type="submit" disabled={busy}>{t('makePoll')}</Button></div>
+          <div className="row"><Button type="submit" disabled={busy || options.length === 0}>{t('makePoll')}</Button></div>
         </form>
       </main>
     </>
