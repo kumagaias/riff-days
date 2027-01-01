@@ -1,0 +1,19 @@
+[
+  { "name": "Studio Noah", "kind": "studios", "url": "https://studionoah.jp/", "match": "https://studionoah\\.jp/[a-z0-9_-]+/(?=[\"'])" },
+  { "name": "BASS ON TOP 東京", "kind": "studios", "url": "https://www.bassontop.co.jp/band/east.php", "match": "https://www\\.bassontop\\.co\\.jp/band/[a-z-]+/(?=[\"'])" },
+  { "name": "BASS ON TOP 関西", "kind": "studios", "url": "https://www.bassontop.co.jp/band/west.php", "match": "https://www\\.bassontop\\.co\\.jp/band/[a-z-]+/(?=[\"'])" },
+  { "name": "FUJI ROCK", "kind": "festival", "url": "https://www.fujirockfestival.com/" },
+  { "name": "SUMMER SONIC", "kind": "festival", "url": "https://www.summersonic.com/" },
+  { "name": "ROCK IN JAPAN", "kind": "festival", "url": "https://rijfes.jp/" },
+  { "name": "JAPAN JAM", "kind": "festival", "url": "https://japanjam.jp/" },
+  { "name": "VIVA LA ROCK", "kind": "festival", "url": "https://vivalarock.jp/2027/about/" },
+  { "name": "JOIN ALIVE", "kind": "festival", "url": "https://www.joinalive.jp/" },
+  { "name": "RUSH BALL", "kind": "festival", "url": "https://www.rushball.com/" },
+  { "name": "MONSTER baSH", "kind": "festival", "url": "https://www.monsterbash.jp/" },
+  { "name": "朝霧JAM", "kind": "festival", "url": "https://asagirijam.jp/" },
+  { "name": "RISING SUN ROCK FESTIVAL", "kind": "festival", "url": "https://rsr.wess.co.jp/" },
+  { "name": "METROCK", "kind": "festival", "url": "https://metrock.jp/" },
+  { "name": "SWEET LOVE SHOWER", "kind": "festival", "url": "https://www.sweetloveshower.com/" },
+  { "name": "ARABAKI", "kind": "festival", "url": "https://arabaki.com/" },
+  { "name": "京都大作戦", "kind": "festival", "url": "https://kyoto-daisakusen.kyoto/" }
+]

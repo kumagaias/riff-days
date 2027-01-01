@@ -1,4 +1,4 @@
-.PHONY: test test-rls check
+.PHONY: test test-rls check catalog-check
 
 test:
 	pnpm run test
@@ -10,3 +10,7 @@ test-rls:
 
 check:
 	pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build
+
+# Reports new studio branches and festival dates on the official pages.
+catalog-check:
+	node scripts/catalog-check.mjs
