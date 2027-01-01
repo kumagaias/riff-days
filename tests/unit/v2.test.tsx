@@ -16,6 +16,7 @@ import { AppShell } from '@/components/session'
 import { parseClock } from '@/lib/domain/board'
 import { onDays, toIcs } from '@/lib/domain/ics'
 import { distanceKm, flag, monthsAfter, sortShows } from '@/lib/domain/shows'
+import { clashing, freeTime } from '@/lib/domain/fest'
 import { mapSearch, matches, webSearch } from '@/lib/domain/links'
 
 const slot = { id: 'd1', poll_id: 'p', poll: '', starts_at: event.starts_at, ends_at: event.ends_at, place: '', answers: [{ name: 'Ben', a: 'yes', guest: false }] }
@@ -159,6 +160,35 @@ describe('v2', () => {
 })
 
 describe('v2 follow-up', () => {
+  it('finds clashes and shared free time, and lets a member pick acts', async () => {
+    const act = (id: string, starts: string, ends: string, who: string[] = []) => ({ id, day: '2027-09-11', starts, ends, artist: `Act ${id}`, stage: 'Green', created_by: 'u1', fest_wants: who.map((user_id) => ({ user_id })) })
+    const acts = [act('A', '12:00:00', '13:00:00', ['u1']), act('B', '12:30:00', '13:30:00', ['u1']), act('C', '15:00:00', '16:00:00'), act('D', '16:00:00', '17:00:00', ['u1'])]
+    expect([...clashing(acts.slice(0, 2))].sort()).toEqual(['A', 'B'])
+    expect(clashing([acts[2]!, acts[3]!]).size).toBe(0)
+    expect(freeTime(acts, [acts[0]!, acts[1]!, acts[3]!])).toEqual([{ starts: '13:30:00', ends: '16:00:00' }])
+    expect(freeTime(acts, [])).toEqual([{ starts: '12:00:00', ends: '17:00:00' }])
+    expect(freeTime([], [])).toEqual([])
+
+    nav.params = { id: 'b1', token: 'tok', event: 'ev1' } as typeof nav.params
+    Object.assign(state.tables, { discovery_events: [show], fest_acts: acts })
+    const { default: FestDay } = await import('@/app/app/bands/[id]/fest/[event]/page')
+    render(<Providers><AppShell><BandRoom><FestDay /></BandRoom></AppShell></Providers>)
+    await shown('13:30–16:00')
+    await shown(/12:00 Act A ⇔ 12:30 Act B/)
+    await press('Act C Want to see')
+    expect(args('fest_wants.insert')[0]).toMatchObject({ act_id: 'C' })
+    await press('Act A Want to see')
+    expect(args('fest_wants.delete')).toHaveLength(1)
+    await press('Act D Delete')
+    await press('Confirm')
+    expect(args('fest_acts.delete')).toHaveLength(1)
+    fill('Act', 'New act')
+    fill('From', '18:00')
+    fill('To', '19:00')
+    await submit('Add')
+    expect(args('fest_acts.insert')[0]).toMatchObject({ artist: 'New act', day: '2027-09-11', starts: '18:00', ends: '19:00' })
+  })
+
   it('orders shows and measures distances', () => {
     const list = [
       { title: 'B', country: 'US', start_date: '2027-03-01', places: [[34, -118]] as [number, number][] },

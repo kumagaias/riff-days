@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useBand } from '@/components/band'
+import { ShowPicker } from '@/components/catalog'
 import { must, useLoad } from '@/components/data'
 import { RecordForm, type Values } from '@/components/form'
 import { List, Loaded } from '@/components/list'
@@ -46,7 +47,10 @@ export default function BandGather() {
                         const who = rows.filter((r) => r.event_id === e.event_id && r.state === s)
                         return who.length ? [`${t(s)} ${who.length}${t('people')}: ${who.map((r) => r.name).join(', ')}`] : []
                       }).join(' / ')}</span></span>
-                    <Button onClick={() => create({ title: e.title, event_id: e.event_id })}>{t('newGather')}</Button>
+                    <span className="row">
+                      <Link className="btn ghost" href={`/app/bands/${band.id}/fest/${e.event_id}`}>{t('festPlan')}</Link>
+                      <Button onClick={() => create({ title: e.title, event_id: e.event_id })}>{t('newGather')}</Button>
+                    </span>
                   </li>
                 ))}
                 {!events.length && <li className="muted">{t('empty')}</li>}
@@ -54,6 +58,10 @@ export default function BandGather() {
             )
           }}
         </Loaded>
+        <details>
+          <summary>{t('festOther')}</summary>
+          <ShowPicker action={(e) => <Link className="btn ghost" href={`/app/bands/${band.id}/fest/${e.id}`}>{t('festPlan')}</Link>} />
+        </details>
       </Card>
       <Card title={t('gather')}>
         <Loaded state={gathers}>

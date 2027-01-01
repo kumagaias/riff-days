@@ -147,3 +147,21 @@ test('bookmarks, notes and linked takes stay inside their owner and band', async
   await denied(outsider.db.from('recordings').select().eq('id', take))
   await denied(outsider.db.from('recordings').delete().eq('id', take).select())
 })
+
+test('a festival day plan belongs to its band', async () => {
+  const fest = await must(anon.from('discovery_events').select('id, start_date').eq('title', 'ARABAKI ROCK FEST.27').single())
+  const act = { band_id: band, event_id: fest.id, day: fest.start_date, starts: '13:00', ends: '14:00', artist: 'Sample Act' }
+  const added = await must(a.db.from('fest_acts').insert(act).select().single())
+  await denied(a.db.from('fest_acts').insert({ ...act, artist: 'Wrong day', day: '2030-01-01' }).select())
+  await denied(a.db.from('fest_acts').insert({ ...act, artist: 'Backwards', starts: '15:00', ends: '14:00' }).select())
+  await must(b.db.from('fest_wants').insert({ act_id: added.id }))
+  await denied(a.db.from('fest_wants').insert({ act_id: added.id, user_id: b.id }).select())
+  await denied(a.db.from('fest_wants').delete().eq('act_id', added.id).select())
+  await denied(outsider.db.from('fest_acts').select())
+  await denied(outsider.db.from('fest_wants').select())
+  await denied(outsider.db.from('fest_acts').insert({ ...act, artist: 'Intruder' }).select())
+  await denied(outsider.db.from('fest_wants').insert({ act_id: added.id }).select())
+  await denied(b.db.from('fest_acts').delete().eq('id', added.id).select())
+  await denied(anon.from('fest_acts').select())
+  await must(a.db.from('fest_acts').delete().eq('id', added.id).select())
+})

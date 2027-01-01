@@ -5,7 +5,7 @@ import { Button, Select, type Option } from './ui'
 export type Field = {
   name: string
   label: string
-  type?: 'text' | 'textarea' | 'number' | 'date' | 'datetime-local' | 'checkbox' | 'select' | 'email' | 'password' | 'url'
+  type?: 'text' | 'textarea' | 'number' | 'date' | 'time' | 'datetime-local' | 'checkbox' | 'select' | 'email' | 'password' | 'url'
   options?: Option[]
   required?: boolean
   max?: number
