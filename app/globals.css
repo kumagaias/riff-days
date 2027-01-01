@@ -60,6 +60,7 @@ details[open] > summary::after { content: '▴'; }
 .dates > li.best { background: var(--field); padding-inline: 10px; }
 .when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } .when strong { font-size: 1.15rem; }
 .when em, .chosen { font-style: normal; font-size: .8rem; font-weight: 700; background: var(--accent); color: var(--accent-ink); padding: 0 8px; margin-inline: 6px; }
+.answer .btn:hover:not(:disabled) { text-decoration: none; border-color: var(--accent); }
 .answer { display: flex; flex-wrap: wrap; gap: 8px; } .answer .btn { min-width: 56px; font-size: 1.15rem; }
 .who { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .9rem; } .who b { margin-right: 2px; } .who li[data-a='no'] { color: var(--muted); }
 .share { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .share p, .share .field { flex-basis: 100%; }

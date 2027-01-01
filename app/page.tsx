@@ -16,7 +16,8 @@ export default function Landing() {
           {steps.map(([title, why]) => <li key={title}><span>{t(title)}<span className="muted tally">{t(why)}</span></span></li>)}
         </ol>
         <div className="row">
-          <Link className="btn primary" href="/auth">{t('startOwn')}</Link>
+          <Link className="btn primary" href="/new">{t('pollNoAccount')}</Link>
+          <Link className="btn ghost" href="/auth">{t('startOwn')}</Link>
           <Link className="btn ghost" href="/demo">{t('tryDemo')}</Link>
         </div>
         <p className="muted">{t('tagline')}</p>

@@ -10,7 +10,7 @@ const MARK = { yes: '○', maybe: '△', no: '×' } as const
 
 /** Candidate dates as rows, people as marks: the whole band at a glance. */
 export function Dates({ data, timezone, onAnswer, extra }: {
-  data: BoardData
+  data: Pick<BoardData, 'slots' | 'me'>
   timezone: string
   onAnswer: (slotId: string, a: Availability) => void
   extra?: (slot: BoardSlot) => ReactNode

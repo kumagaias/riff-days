@@ -55,6 +55,33 @@ describe('next session', () => {
     expect(guestSecret(window.localStorage)).toBe(first)
   })
 
+  it('a visitor without an account makes a date poll and answers it', async () => {
+    state.rpc = { ...state.rpc, quick_create: 'q1', quick_get: { title: 'February', slots: data.slots, me: null } }
+    const { default: NewPoll } = await import('@/app/new/page')
+    render(<Providers><NewPoll /></Providers>)
+    await shown('New date poll')
+    fill('Title', 'February')
+    fill('Option 1', '2027-02-13T19:00')
+    await press('Add an option')
+    expect((screen.getByLabelText('Option 2') as HTMLInputElement).value).toBe('2027-02-13T19:00')
+    await submit('Create the link')
+    expect(called('rpc.quick_create')[0]!.args[0]).toMatchObject({ p_title: 'February', p_hours: 2 })
+    cleanup()
+    const { default: Poll } = await import('@/app/p/[token]/page')
+    render(<Providers><Poll /></Providers>)
+    await shown('February')
+    await press('Copy link')
+    await press('Can come')
+    expect(called('rpc.quick_answer')).toHaveLength(0)
+    fill('Your name', 'Hana')
+    await press('Can come')
+    expect(called('rpc.quick_answer')[0]!.args[0]).toMatchObject({ p_name: 'Hana', p_dates: { d1: 'yes' } })
+    cleanup()
+    state.error = { message: 'LINK_INVALID' }
+    render(<Providers><Poll /></Providers>)
+    await shown('This link no longer works.')
+  })
+
   it('a guest is asked for a name, then answers dates and songs', async () => {
     const { default: Guest } = await import('@/app/s/[token]/page')
     render(<Providers><Guest /></Providers>)
