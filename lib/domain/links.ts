@@ -8,5 +8,11 @@ export function matches(fields: string[], query: string): boolean {
   return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 
+/** Whether one of the fields holds the typed phrase as it is, whatever the case. */
+export const mentions = (fields: string[], query: string) => {
+  const phrase = query.trim().toLowerCase()
+  return !phrase || fields.some((field) => field?.toLowerCase().includes(phrase))
+}
+
 /** The shared contact form, asked to open in the reader's language. */
 export const contactUrl = (locale: string) => `https://kumagaias.com/?lang=${locale === 'ja' ? 'ja' : 'en'}#/contact`

@@ -98,7 +98,7 @@ describe('v2', () => {
     const { default: Discover } = await import('@/app/discover/page')
     render(<Providers><Discover /></Providers>)
     await shown('Sample Fest')
-    fill('Name, place or artist', 'Chiba%,')
+    fill('Name, place or artist', 'chiba')
     await shown('Only you can see this until you share it.')
     await act(async () => { fireEvent.click(screen.getByRole('combobox', { name: /Country/ })) })
     await press('🇯🇵 Japan')
@@ -323,6 +323,21 @@ describe('v2 follow-up', () => {
     expect(listed.filter((s) => nearStation(ebisu, s)).map((s) => s.station)).toEqual(['恵比寿駅', '渋谷駅'])
     expect(stationPoint('', listed)).toBeNull()
     expect(nearStation(stationPoint('新宿', listed), listed[0]!)).toBe(false)
+  })
+
+  it('lists a lineup on the festival card and narrows the list to a chosen artist', async () => {
+    const base = { country: 'JP', city: 'Chiba', venue: '', kind: 'festival', genres: '', start_date: '2027-05-01', end_date: '2027-05-02', status: 'scheduled', verified_on: '2027-01-02' }
+    Object.assign(state.tables, { discovery_events: [
+      { ...base, id: 'a', title: 'Punctuation Fest', artists: 'go!go!vanillas\nw.o.d.', official_url: 'https://example.com/a', lineup_url: 'https://example.com/a/lineup' },
+      { ...base, id: 'b', title: 'Quiet Fest', artists: '', official_url: 'https://example.com/b' },
+    ] })
+    const { default: Discover } = await import('@/app/discover/page')
+    render(<Providers><Discover /></Providers>)
+    await shown('Quiet Fest')
+    await press('go!go!vanillas')
+    await shown('Punctuation Fest')
+    expect(screen.queryByText('Quiet Fest')).toBeNull()
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('go!go!vanillas')
   })
 
   it('an answerer sees the deadline and leaves a comment', async () => {

@@ -331,7 +331,7 @@ await step('landing and sign up', async () => {
     await a.locator('.event-card').first().getByText('SYNCHRONICITY').waitFor()
     await shot(a, '25a-nearest')
     await sortBy('Soonest')
-    await a.getByLabel('Name, place or artist').fill('FUJI')
+    await a.getByLabel('Name, place or artist').fill('FUJI ROCK')
     await a.getByRole('heading', { name: 'WOMADelaide 2027' }).waitFor({ state: 'detached' })
     await a.getByRole('button', { name: 'Want to go' }).click()
     await a.getByRole('button', { name: 'Share with: Night Shift Echo' }).click()

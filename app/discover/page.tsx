@@ -14,7 +14,7 @@ import { ShowCard } from '@/components/show-card'
 import { Bookmarks, ShareShow, type Show } from '@/components/shows'
 import { Button } from '@/components/ui'
 import { backend } from '@/lib/backend'
-import { webSearch } from '@/lib/domain/links'
+import { mentions, webSearch } from '@/lib/domain/links'
 import { monthsAfter, sortShows } from '@/lib/domain/shows'
 
 const PAGE = 20
@@ -43,11 +43,8 @@ export default function Discover() {
     let q = backend().from('discovery_events').select('*').gte('end_date', since).order('start_date').limit(200)
     if (country) q = q.eq('country', country)
     if (until) q = q.lte('start_date', until)
-    // Only letters, numbers and spaces reach the filter expression.
-    const words = query.replace(/[^\p{L}\p{N} ]/gu, '').trim()
-    if (words) q = q.or(['title', 'city', 'venue', 'artists', 'genres'].map((c) => `${c}.ilike.%${words}%`).join(','))
     return must<Show[]>(q)
-  }, [country, since, until, query])
+  }, [country, since, until])
 
   const change = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(0) }
   const day = (label: string, value: string, set: (v: string) => void) => (
@@ -68,13 +65,14 @@ export default function Discover() {
         </SearchFilters>
         <Loaded state={state}>
           {(rows) => {
-            const shows = sortShows(rows, sort, here)
+            // Filtered here, so that a name with punctuation matches as typed.
+            const shows = sortShows(rows.filter((e) => mentions([e.title, e.city, e.venue, e.artists, e.genres], query)), sort, here)
             return (
               <>
                 <ResultBar count={shows.length} sort={sort} sorts={['soon', 'near', 'name', 'country']} onSort={(next) => { setPage(0); order(next) }} />
                 <ul className="events">
                   {shows.slice(page * PAGE, (page + 1) * PAGE).map((e) => (
-                    <ShowCard key={e.id} show={e} here={here}>
+                    <ShowCard key={e.id} show={e} here={here} onArtist={change(setQuery)}>
                       {bands.data && <Interest eventId={e.id} bands={bands.data} />}
                       <ShareShow show={e} />
                     </ShowCard>
