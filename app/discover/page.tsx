@@ -68,7 +68,6 @@ export default function Discover() {
             </div>
           )}
         </SearchFilters>
-        {bands.data === null && <p className="notice">{t('signInToKeep')} <Link href="/auth?next=/discover">{t('signIn')}</Link></p>}
         <Loaded state={state}>
           {(rows) => {
             const shows = sortShows(rows, sort, here)
@@ -92,6 +91,7 @@ export default function Discover() {
             )
           }}
         </Loaded>
+        {bands.data === null && <p className="notice">{t('signInToKeep')} <Link href="/auth?next=/discover">{t('signIn')}</Link></p>}
         {bands.data && <Bookmarks />}
         <p><ExternalLink href={webSearch(`${query || 'music festival'} ${country} ${since.slice(0, 4)}`)}>{t('webSearch')}</ExternalLink></p>
       </main>
