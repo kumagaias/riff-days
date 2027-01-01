@@ -10,14 +10,14 @@ export const viewerZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 /** "Wed, Jan 13 · Evening", or the date with its start time. */
 export function slotName(slot: Slot, locale: Locale, part: string | null): string {
   if (!part) return formatDateTime(slot.starts_at, locale, viewerZone())
-  return `${new Intl.DateTimeFormat(locale, { timeZone: viewerZone(), month: 'short', day: 'numeric', weekday: 'short' }).format(new Date(slot.starts_at))} ${part}`
+  return `${new Intl.DateTimeFormat(locale, { timeZone: viewerZone(), month: 'short', day: 'numeric', weekday: 'short' }).format(new Date(slot.starts_at))} ${part}`.trim()
 }
 
 export function useSlotName() {
   const { t, locale } = useApp()
   return (slot: Slot) => {
     const part = dayPart(slot.starts_at, slot.ends_at, viewerZone())
-    return slotName(slot, locale, part && t(part))
+    return slotName(slot, locale, part && (part === 'dateOnly' ? ' ' : t(part)))
   }
 }
 
@@ -29,7 +29,7 @@ export function SlotWhen({ slot }: { slot: Slot }) {
   return (
     <>
       <strong>{name(slot)}</strong>
-      <span className="muted">{part && clock.format(new Date(slot.starts_at))}〜{clock.format(new Date(slot.ends_at)).replace(/^0?0:00$/, '24:00')}</span>
+      {part !== 'dateOnly' && <span className="muted">{part && clock.format(new Date(slot.starts_at))}〜{clock.format(new Date(slot.ends_at)).replace(/^0?0:00$/, '24:00')}</span>}
     </>
   )
 }

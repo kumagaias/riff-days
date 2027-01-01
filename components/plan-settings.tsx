@@ -18,8 +18,14 @@ export function PlanSettings({ plan, call, onDelete }: {
     <>
       <section className="card">
         {plan.deadline && <p><strong>{t('deadline')}: {formatDateTime(plan.deadline, locale, zone)}</strong></p>}
+        <h2>{t('deadline')}</h2>
+        <div className="chips" role="group" aria-label={t('deadline')}>
+          {([[1, 'in1day'], [3, 'in3days'], [7, 'in1week']] as const).map(([days, key]) => (
+            <button key={key} type="button" className="chip" onClick={() => void call('plan_deadline', { p_deadline: new Date(Date.now() + days * 86_400_000).toISOString() })}>{t(key)}</button>
+          ))}
+        </div>
         <RecordForm submit={t('setDeadline')} onSubmit={(v) => call('plan_deadline', { p_deadline: new Date(String(v.at)).toISOString() })}
-          fields={[{ name: 'at', label: t('deadline'), type: 'datetime-local', required: true }]} />
+          fields={[{ name: 'at', label: t('exactDeadline'), type: 'datetime-local', required: true }]} />
         {plan.deadline && <Button variant="ghost" onClick={() => call('plan_deadline', { p_deadline: null })}>{t('clearDeadline')}</Button>}
       </section>
       <div className="row end">

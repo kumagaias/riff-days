@@ -26,5 +26,5 @@ export function loadSet(store: Storage, eventId: string, userId: string, now = D
 
 export function clearSets(store: Storage): void {
   const keys = Array.from({ length: store.length }, (_, i) => store.key(i)!)
-  for (const key of keys) if (key.startsWith(PREFIX) || key === 'riffdays.user') store.removeItem(key)
+  for (const key of keys) if (key.startsWith(PREFIX) || key === 'riffdays.user' || key === 'riffdays.plans') store.removeItem(key)
 }

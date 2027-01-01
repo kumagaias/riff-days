@@ -266,9 +266,13 @@ describe('v2 follow-up', () => {
     const { default: Plan } = await import('@/app/plan/page')
     render(<Providers><Plan /></Providers>)
     await shown(/Answers close/)
-    fill('Answers close', '2027-02-01T12:00')
+    fill('Or pick a time', '2027-02-01T12:00')
     await submit('Set the deadline')
     expect(args('rpc.plan_deadline')[0]).toMatchObject({ p_manage: 'manage-token' })
+    const before = Date.now()
+    await press('In 1 week')
+    const chosen = Date.parse((args('rpc.plan_deadline')[1] as { p_deadline: string }).p_deadline)
+    expect(Math.round((chosen - before) / 86_400_000)).toBe(7)
     await press('Delete this plan')
     await press('Confirm')
     await shown('Plan deleted')
@@ -302,6 +306,15 @@ describe('v2 follow-up', () => {
     fill('Title', 'Spring practice')
     await submit('Save')
     expect(args('rpc.plan_rename')[0]).toMatchObject({ p_manage: 'manage-token', p_title: 'Spring practice' })
+  })
+
+  it('lists the plans still collecting answers on the calendar', async () => {
+    window.localStorage.setItem('riffdays.plans', JSON.stringify(['manage-token']))
+    state.rpc = { ...state.rpc, plan_get: { ...plan, chosen_slot: null, deadline: null } }
+    const { default: Calendar } = await import('@/app/app/calendar/page')
+    render(<Providers><AppShell><Calendar /></AppShell></Providers>)
+    await shown('Collecting answers')
+    expect((screen.getAllByRole('link', { name: 'February' }).pop() as HTMLAnchorElement).getAttribute('href')).toBe('/plan#manage-token')
   })
 
   it('an answerer sees the deadline and leaves a comment', async () => {

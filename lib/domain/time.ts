@@ -29,7 +29,9 @@ export function utcToZoned(iso: string, timeZone: string): string {
 }
 
 export function formatDateTime(iso: string, locale: string, timeZone: string): string {
+  // Midnight is how a date without a time is stored, so only the date is shown.
+  const midnight = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso)) === '00:00'
   return new Intl.DateTimeFormat(locale, {
-    timeZone, month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
+    timeZone, month: 'short', day: 'numeric', weekday: 'short', ...(midnight ? {} : { hour: '2-digit', minute: '2-digit' }),
   }).format(new Date(iso))
 }

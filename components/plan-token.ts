@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useSyncExternalStore } from 'react'
+import { rememberPlan } from '@/lib/domain/my-plans'
 
 const STORE = 'riffdays.plan'
 const subscribe = (fn: () => void) => { window.addEventListener('hashchange', fn); return () => window.removeEventListener('hashchange', fn) }
@@ -10,7 +11,11 @@ const readToken = () => window.location.hash.slice(1) || window.sessionStorage.g
 /** The organizer's token: null before hydration, '' when there is none. */
 export function usePlanToken() {
   const manage = useSyncExternalStore(subscribe, readToken, () => null)
-  useEffect(() => { if (manage) window.sessionStorage.setItem(STORE, manage) }, [manage])
+  useEffect(() => {
+    if (!manage) return
+    window.sessionStorage.setItem(STORE, manage)
+    rememberPlan(window.localStorage, manage)
+  }, [manage])
   return manage
 }
 

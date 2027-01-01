@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { DAY_PARTS } from '@/lib/domain/day-part'
+import { DATE_ONLY, DAY_PARTS } from '@/lib/domain/day-part'
 import { useApp } from './providers'
 import { Button } from './ui'
 
@@ -13,7 +13,7 @@ const toDate = (key: string) => new Date(`${key}T00:00`)
 const byDate = (a: Option, b: Option) => a.date.localeCompare(b.date)
 
 /** A day can still be picked today, but not a time that has already gone by. */
-export const isPast = (option: Option, startTime: string) => new Date(`${option.date}T${option.time || startTime}`).getTime() <= Date.now()
+export const isPast = (option: Option, startTime: string) => new Date(`${option.date}T${option.time === DATE_ONLY ? '23:59' : option.time || startTime}`).getTime() <= Date.now()
 
 /** Tap days to pick them, as many as needed. */
 export function DatePicker({ value, max, startTime, onStartTime, onChange, parts }: {
@@ -33,15 +33,17 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange, parts
   const days = Array.from({ length: new Date(year, index + 1, 0).getDate() }, (_, i) => dayKey(new Date(year, index, i + 1)))
   const name = (key: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(toDate(key))
 
-  const added = (date: string): Option[] => (parts
-    ? DAY_PARTS.map((p) => ({ date, time: p.time })).filter((o) => !isPast(o, o.time))
-    : [{ date, time: '' }])
+  const added = (date: string): Option[] => [{ date, time: parts ? DATE_ONLY : '' }]
   const toggle = (date: string) => onChange(value.some((o) => o.date === date)
     ? value.filter((o) => o.date !== date)
     : [...value, ...added(date)].slice(0, max).sort((a, b) => byDate(a, b) || a.time.localeCompare(b.time)))
-  const flip = (date: string, time: string) => onChange(value.some((o) => o.date === date && o.time === time)
-    ? value.filter((o) => o.date !== date || o.time !== time)
-    : [...value, { date, time }].sort((a, b) => byDate(a, b) || a.time.localeCompare(b.time)))
+  // A day is either the date alone or the parts chosen for it.
+  const flip = (date: string, time: string) => {
+    const others = value.filter((o) => o.date !== date)
+    const times = value.filter((o) => o.date === date && o.time !== DATE_ONLY).map((o) => o.time)
+    const next = times.includes(time) ? times.filter((x) => x !== time) : [...times, time]
+    onChange([...others, ...(next.length ? next.sort() : [DATE_ONLY]).map((x) => ({ date, time: x }))].sort((a, b) => byDate(a, b) || a.time.localeCompare(b.time)))
+  }
   const day = (date: string) => name(date, { month: 'short', day: 'numeric', weekday: 'short' })
   const edit = (at: number, time: string) => onChange(value.map((o, i) => (i === at ? { ...o, time } : o)))
 
@@ -88,7 +90,7 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange, parts
                   {DAY_PARTS.map((p) => {
                     const on = value.some((o) => o.date === date && o.time === p.time)
                     return <Button key={p.key} variant="ghost" aria-label={`${day(date)} ${t(p.key)}`} aria-pressed={on}
-                      disabled={!on && (value.length >= max || isPast({ date, time: p.time }, p.time))} onClick={() => flip(date, p.time)}>{t(p.key)}</Button>
+                      disabled={!on && ((value.length >= max && !value.some((o) => o.date === date && o.time === DATE_ONLY)) || isPast({ date, time: p.time }, p.time))} onClick={() => flip(date, p.time)}>{t(p.key)}</Button>
                   })}
                 </span>
                 <Button variant="ghost" aria-label={`${day(date)} ${t('remove')}`} onClick={() => toggle(date)}>×</Button>

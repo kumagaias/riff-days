@@ -9,6 +9,7 @@ import { useSession } from '@/components/session'
 import { Button, Card } from '@/components/ui'
 import { backend } from '@/lib/backend'
 import { bestSlot, tally, type Availability, type Vote } from '@/lib/domain/poll'
+import { dayPart } from '@/lib/domain/day-part'
 import { formatDateTime, overlaps, zonedToUtc } from '@/lib/domain/time'
 import { agenda, eventHref, myBands } from '@/lib/queries'
 import type { Poll, Slot } from '@/lib/types'
@@ -64,7 +65,7 @@ export default function PollPage() {
               return (
                 <Card key={s.id} title={formatDateTime(s.starts_at, locale, profile.timezone)}
                   action={best === s.id ? <span className="good">★ {t('best')}</span> : undefined}>
-                  <p className="muted">〜 {formatDateTime(s.ends_at, locale, profile.timezone)} {s.place}</p>
+                  <p className="muted">{dayPart(s.starts_at, s.ends_at, profile.timezone) !== 'dateOnly' && `〜 ${formatDateTime(s.ends_at, locale, profile.timezone)}`} {s.place}</p>
                   <p>{t('yes')} {count.yes} ・ {t('maybe')} {count.maybe} ・ {t('no')} {count.no}</p>
                   {busy.some((b) => overlaps(b, s)) && <p className="warn">⚠ {t('conflict')}</p>}
                   {poll.status === 'OPEN' && (

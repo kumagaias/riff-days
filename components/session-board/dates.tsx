@@ -1,6 +1,7 @@
 'use client'
 import type { ReactNode } from 'react'
 import { bestDate, type BoardData, type BoardSlot } from '@/lib/domain/board'
+import { dayPart } from '@/lib/domain/day-part'
 import type { Availability } from '@/lib/domain/poll'
 import { formatDateTime } from '@/lib/domain/time'
 import { useApp } from '../providers'
@@ -26,7 +27,7 @@ export function Dates({ data, timezone, onAnswer, extra, note }: {
         <li key={s.id} className={s.id === best ? 'best' : undefined}>
           <div className="when">
             <strong>{formatDateTime(s.starts_at, locale, timezone)}</strong>
-            <span className="muted">〜{new Intl.DateTimeFormat(locale, { timeZone: timezone, hour: '2-digit', minute: '2-digit' }).format(new Date(s.ends_at))} {s.place}</span>
+            <span className="muted">{dayPart(s.starts_at, s.ends_at, timezone) !== 'dateOnly' && `〜${new Intl.DateTimeFormat(locale, { timeZone: timezone, hour: '2-digit', minute: '2-digit' }).format(new Date(s.ends_at))}`} {s.place}</span>
             {s.id === best && <em>{t('best')}</em>}
           </div>
           <div className="answer" role="group" aria-label={`${formatDateTime(s.starts_at, locale, timezone)} ${t('yourAnswer')}`}>

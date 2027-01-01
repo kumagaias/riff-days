@@ -3,11 +3,13 @@ import Link from 'next/link'
 import { must, useLoad } from '@/components/data'
 import { RecordForm, type Values } from '@/components/form'
 import { List, Loaded } from '@/components/list'
+import { OpenPlans } from '@/components/open-plans'
 import { useApp } from '@/components/providers'
 import { useSession } from '@/components/session'
 import { Button, Card } from '@/components/ui'
 import { backend } from '@/lib/backend'
 import { formatDateTime, overlaps, zonedToUtc } from '@/lib/domain/time'
+import { dayPart } from '@/lib/domain/day-part'
 import { dayOf, onDays, toIcs, type Entry } from '@/lib/domain/ics'
 import { agenda, attendingShows, eventHref } from '@/lib/queries'
 
@@ -41,6 +43,7 @@ export default function CalendarPage() {
   return (
     <>
       <h1>{t('calendar')}</h1>
+      <OpenPlans />
       <Loaded state={state}>
         {({ events, personal }) => {
           const all = [
@@ -65,7 +68,7 @@ export default function CalendarPage() {
                 <>
                   <span>
                     {item.href ? <Link href={item.href}>{item.label}</Link> : item.label}<br />
-                    <span className="muted">{formatDateTime(item.starts_at, locale, profile.timezone)} – {formatDateTime(item.ends_at, locale, profile.timezone)}</span>
+                    <span className="muted">{formatDateTime(item.starts_at, locale, profile.timezone)}{dayPart(item.starts_at, item.ends_at, profile.timezone) !== 'dateOnly' && ` – ${formatDateTime(item.ends_at, locale, profile.timezone)}`}</span>
                     {all.some((o) => o.id !== item.id && overlaps(o, item)) && <><br /><span className="warn">⚠ {t('conflict')}</span></>}
                   </span>
                   {!item.href && <Button variant="danger" onClick={() => remove(item.id)}>{t('remove')}</Button>}

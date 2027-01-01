@@ -95,12 +95,12 @@ describe('next session', () => {
     while (!screen.queryByRole('button', { name: 'February 13, 2027' })) await press('Next month')
     await press('February 13, 2027')
     await press('February 20, 2027')
-    await press('Sat, Feb 13 Afternoon')
+    await press('Sat, Feb 13 Evening')
     await press('Sat, Feb 20 Evening')
     await press('Sat, Feb 20 Evening')
     await submit('Create the link')
     expect(called('rpc.plan_create')[1]!.args[0]).toMatchObject({ p_hours: 6,
-      p_starts: ['2027-02-13T18:00', '2027-02-20T12:00', '2027-02-20T18:00'].map((d) => new Date(d).toISOString()) })
+      p_starts: ['2027-02-13T18:00', '2027-02-20T00:00'].map((d) => new Date(d).toISOString()) })
     cleanup()
     state.error = { message: 'LINK_INVALID' }
     render(<Providers><Poll /></Providers>)
