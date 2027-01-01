@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { Header } from '@/components/brand'
 import { useApp } from '@/components/providers'
+import { DemoGather } from '@/components/demo-gather'
 import { CommentList } from '@/components/session-board/recordings'
 import { SessionView } from '@/components/session-board/view'
 import type { BoardData, SongVote } from '@/lib/domain/board'
@@ -71,6 +72,7 @@ export default function Demo() {
               ]} />
             </article>
           } />
+        <DemoGather />
         <p><Link className="btn primary" href="/auth">{t('startOwn')}</Link></p>
       </main>
     </>

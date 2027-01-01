@@ -8,12 +8,22 @@ import { useSession } from '@/components/session'
 import { Button, Card } from '@/components/ui'
 import { backend } from '@/lib/backend'
 import { formatDateTime, overlaps, zonedToUtc } from '@/lib/domain/time'
-import { agenda, eventHref } from '@/lib/queries'
+import { dayOf, onDays, toIcs, type Entry } from '@/lib/domain/ics'
+import { agenda, attendingShows, eventHref } from '@/lib/queries'
 
 export default function CalendarPage() {
   const { t, locale, fail, confirm } = useApp()
   const { profile } = useSession()
   const state = useLoad(() => agenda(new Date().toISOString()), [])
+  const shows = useLoad(() => attendingShows(dayOf(new Date().toISOString(), profile.timezone)), [])
+
+  function download(entries: Entry[]) {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([toIcs(entries)], { type: 'text/calendar' }))
+    link.download = 'riffdays.ics'
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
 
   async function add(v: Values) {
     try {
@@ -39,6 +49,18 @@ export default function CalendarPage() {
           ].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
           return (
             <Card>
+              {(shows.data ?? []).length > 0 && (
+                <ul className="list">
+                  {shows.data!.map((s) => (
+                    <li key={s.id}>
+                      <span>{s.label}<br /><span className="muted">{t('allDay')} {s.start_date}{s.end_date && s.end_date !== s.start_date && ` – ${s.end_date}`}</span>
+                        {all.some((o) => onDays(o, s, profile.timezone)) && <><br /><span className="warn">⚠ {t('conflict')}</span></>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {all.length + (shows.data?.length ?? 0) > 0 && <Button variant="ghost" onClick={() => download([...all, ...(shows.data ?? [])])}>{t('exportIcs')}</Button>}
               <List items={all} row={(item) => (
                 <>
                   <span>

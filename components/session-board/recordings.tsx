@@ -1,15 +1,18 @@
 'use client'
 import { useRef, useState } from 'react'
 import { backend } from '@/lib/backend'
-import { clock } from '@/lib/domain/board'
+import { clock, parseClock } from '@/lib/domain/board'
+import { safeUrl } from '@/lib/domain/url'
 import { must, useLoad } from '../data'
+import { RecordForm, type Values } from '../form'
+import { ExternalLink } from '../plan'
 import { Loaded } from '../list'
 import { useApp } from '../providers'
 import { useSession } from '../session'
 import { Button } from '../ui'
 
 export type Comment = { id: string; user_id: string; at_seconds: number; body: string; profiles?: { display_name: string } | null }
-type Recording = { id: string; title: string; ready: boolean; uploaded_by: string | null; recording_comments: Comment[] }
+type Recording = { id: string; title: string; ready: boolean; uploaded_by: string | null; external_url: string | null; recording_comments: Comment[] }
 
 async function api<T>(path: string, method: string, body?: unknown): Promise<T> {
   const { data } = await backend().auth.getSession()
@@ -27,7 +30,7 @@ export function Recordings({ bandId, admin }: { bandId: string; admin: boolean }
   const { profile } = useSession()
   const [busy, setBusy] = useState(false)
   const state = useLoad(() => must<Recording[]>(backend().from('recordings')
-    .select('id, title, ready, uploaded_by, recording_comments(id, user_id, at_seconds, body, profiles(display_name))')
+    .select('id, title, ready, uploaded_by, external_url, recording_comments(id, user_id, at_seconds, body, profiles(display_name))')
     .eq('band_id', bandId).eq('ready', true).order('created_at', { ascending: false }).limit(20)), [bandId])
 
   async function upload(file: File) {
@@ -48,9 +51,18 @@ export function Recordings({ bandId, admin }: { bandId: string; admin: boolean }
       fail(error)
     } finally { setBusy(false) }
   }
-  async function remove(id: string) {
+  async function remove(take: Recording) {
     if (!(await confirm(t('confirmRemove')))) return
-    try { await api(`/api/recordings/${id}`, 'DELETE'); state.reload() } catch (error) { fail(error) }
+    try {
+      if (take.external_url) await must(backend().from('recordings').delete().eq('id', take.id))
+      else await api(`/api/recordings/${take.id}`, 'DELETE')
+      state.reload()
+    } catch (error) { fail(error) }
+  }
+  async function link(v: Values) {
+    const url = safeUrl(String(v.url))
+    if (!url) { fail({ code: '23514' }); return false }
+    try { await must(backend().rpc('add_recording_link', { p_band: bandId, p_title: String(v.title), p_url: url })); state.reload() } catch (error) { fail(error); return false }
   }
 
   return (
@@ -60,12 +72,20 @@ export function Recordings({ bandId, admin }: { bandId: string; admin: boolean }
         <input type="file" accept="audio/*" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file) }} />
       </label>
       <p className="muted">{t('recordingNote')}</p>
+      <details>
+        <summary>{t('addTakeLink')}</summary>
+        <p className="muted">{t('takeLinkNote')}</p>
+        <RecordForm reset submit={t('add')} onSubmit={link} fields={[
+          { name: 'title', label: t('title'), required: true, max: 120 },
+          { name: 'url', label: t('refUrl'), type: 'url', required: true, max: 500 },
+        ]} />
+      </details>
       <Loaded state={state}>
         {(list) => (
           <>
             {list.map((r) => (
               <Take key={r.id} bandId={bandId} recording={r} me={profile.id} canRemove={admin || r.uploaded_by === profile.id}
-                onRemove={() => remove(r.id)} onChange={state.reload} />
+                onRemove={() => remove(r)} onChange={state.reload} />
             ))}
             {!list.length && <p className="muted">{t('empty')}</p>}
           </>
@@ -81,6 +101,7 @@ function Take({ bandId, recording, me, canRemove, onRemove, onChange }: { bandId
   const [url, setUrl] = useState('')
   const [at, setAt] = useState(0)
   const [body, setBody] = useState('')
+  const [typed, setTyped] = useState('')
   const jump = useRef(0)
 
   async function open() {
@@ -99,9 +120,11 @@ function Take({ bandId, recording, me, canRemove, onRemove, onChange }: { bandId
   }
   async function comment(e: React.FormEvent) {
     e.preventDefault()
+    const seconds = recording.external_url ? parseClock(typed) : at
+    if (seconds === null) { toast('badTime'); return }
     try {
-      await must(backend().from('recording_comments').insert({ recording_id: recording.id, user_id: me, at_seconds: at, body: body.trim() }))
-      setBody(''); onChange()
+      await must(backend().from('recording_comments').insert({ recording_id: recording.id, user_id: me, at_seconds: seconds, body: body.trim() }))
+      setBody(''); setTyped(''); onChange()
     } catch (error) { fail(error) }
   }
   return (
@@ -110,16 +133,21 @@ function Take({ bandId, recording, me, canRemove, onRemove, onChange }: { bandId
         <h3>{recording.title}</h3>
         {canRemove && <Button variant="ghost" onClick={onRemove}>{t('remove')}</Button>}
       </div>
-      {url
+      {recording.external_url
+        // Played elsewhere, so the moment is typed in rather than read from a player.
+        ? <ExternalLink className="btn ghost" href={recording.external_url}>{t('openTake')}</ExternalLink>
+        : url
         // The moment is fixed once typing starts: the take keeps playing meanwhile.
         ? <audio ref={audio} controls autoPlay src={url}
           onLoadedMetadata={(e) => { if (jump.current) e.currentTarget.currentTime = jump.current; jump.current = 0 }}
           onTimeUpdate={(e) => { if (!body) setAt(Math.floor(e.currentTarget.currentTime)) }} />
         : <Button variant="ghost" onClick={open}>▶ {t('play')}</Button>}
-      <CommentList comments={recording.recording_comments} onSeek={seek} onTask={addTask} />
-      {url && (
+      <CommentList comments={recording.recording_comments} onSeek={recording.external_url ? undefined : seek} onTask={addTask} />
+      {(url || recording.external_url) && (
         <form className="row say" onSubmit={comment}>
-          <b>{clock(at)}</b>
+          {recording.external_url
+            ? <input className="control time-in" required value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={t('atTime')} placeholder="1:23" />
+            : <b>{clock(at)}</b>}
           <input className="control" required maxLength={500} value={body} onChange={(e) => setBody(e.target.value)} aria-label={t('commentHere')} placeholder={t('commentHere')} />
           <Button type="submit">{t('add')}</Button>
         </form>

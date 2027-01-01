@@ -103,3 +103,47 @@ test('gatherings and After Hours are for that band only, never for guests', asyn
   }
   await denied(outsider.db.from('spot_votes').insert({ spot_id: spot.id }).select())
 })
+
+test('a plan can close, take a comment, hold a festival option and be deleted', async () => {
+  const manage = await must(anon.rpc('plan_create', { p_title: 'Close', p_starts: ['2027-02-13T10:00:00Z'], p_hours: 2 }))
+  const { token } = await must(anon.rpc('plan_get', { p_manage: manage }))
+  await must(anon.rpc('plan_add', { p_manage: manage, p_ref: eventId, p_kind: 'event' }))
+  const me = secret()
+  await must(anon.rpc('quick_answer', { p_token: token, p_secret: me, p_name: 'Hana', p_comment: 'Late by ten minutes' }))
+  await must(anon.rpc('quick_answer', { p_token: token, p_secret: me, p_name: 'Hana' }))
+  const seen = await must(anon.rpc('quick_get', { p_token: token }))
+  assert.equal(seen.comments[0].comment, 'Late by ten minutes')
+  assert.equal(seen.candidates[0].kind, 'event')
+  await denied(anon.rpc('plan_deadline', { p_manage: token, p_deadline: '2020-01-01T00:00:00Z' }))
+  await must(anon.rpc('plan_deadline', { p_manage: manage, p_deadline: '2020-01-01T00:00:00Z' }))
+  await denied(anon.rpc('quick_answer', { p_token: token, p_secret: secret(), p_name: 'Late' }))
+  await denied(anon.rpc('plan_delete', { p_manage: token }))
+  await must(anon.rpc('plan_delete', { p_manage: manage }))
+  await denied(anon.rpc('quick_get', { p_token: token }))
+})
+
+test('account-free creation is limited per source address', async () => {
+  const from = createClient(url, key, { global: { headers: { 'x-forwarded-for': `10.0.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } } })
+  const create = () => from.rpc('plan_create', { p_title: 'Limit', p_starts: ['2027-02-13T10:00:00Z'], p_hours: 2 })
+  for (let i = 0; i < 10; i++) await must(create())
+  const { error } = await create()
+  assert.match(error.message, /GUEST_LIMIT/)
+})
+
+test('bookmarks, notes and linked takes stay inside their owner and band', async () => {
+  await must(a.db.from('bookmarks').insert({ title: 'Local show', url: 'https://example.com/show' }))
+  await denied(b.db.from('bookmarks').select())
+  await denied(a.db.from('bookmarks').insert({ title: 'x', url: 'javascript:alert(1)' }).select())
+  await must(b.db.from('interests').upsert({ user_id: b.id, event_id: eventId, state: 'attending' }, { onConflict: 'user_id,event_id' }))
+
+  const song = await must(a.db.from('song_candidates').insert({ band_id: band, title: 'Road', proposed_by: a.id }).select().single())
+  await must(b.db.from('song_candidates').update({ assignee_id: b.id, note: 'Bridge slowly' }).eq('id', song.id))
+  await denied(outsider.db.from('song_candidates').update({ note: 'x' }).eq('id', song.id).select())
+
+  await denied(outsider.db.rpc('add_recording_link', { p_band: band, p_title: 'x', p_url: 'https://example.com/a' }))
+  await denied(anon.rpc('add_recording_link', { p_band: band, p_title: 'x', p_url: 'https://example.com/a' }))
+  const take = await must(a.db.rpc('add_recording_link', { p_band: band, p_title: 'Take', p_url: 'https://example.com/a' }))
+  await must(b.db.from('recording_comments').insert({ recording_id: take, user_id: b.id, at_seconds: 83, body: 'rushing' }))
+  await denied(outsider.db.from('recordings').select().eq('id', take))
+  await denied(outsider.db.from('recordings').delete().eq('id', take).select())
+})

@@ -4,7 +4,8 @@ import { backend } from '@/lib/backend'
 import type { BoardData, SongVote } from '@/lib/domain/board'
 import type { Availability } from '@/lib/domain/poll'
 import { overlaps, zonedToUtc } from '@/lib/domain/time'
-import { agenda } from '@/lib/queries'
+import { onDays } from '@/lib/domain/ics'
+import { agenda, attendingShows } from '@/lib/queries'
 import { safeUrl } from '@/lib/domain/url'
 import { useBand } from '../band'
 import { must, useLoad } from '../data'
@@ -13,7 +14,9 @@ import { Loaded } from '../list'
 import { useApp } from '../providers'
 import { useSession } from '../session'
 import { Button } from '../ui'
+import { LiveCountdown } from './countdown'
 import { Guests } from './guests'
+import { CandidateNotes } from './notes'
 import { Recordings } from './recordings'
 import { StudioPicker } from './studios'
 import { SessionView } from './view'
@@ -28,10 +31,12 @@ export function MemberBoard() {
 
   // Only the viewer's own plans: row level security returns nothing else, and nothing is shared.
   const mine = useLoad(() => agenda(new Date().toISOString()), [band.id])
+  const shows = useLoad(() => attendingShows(new Date().toISOString().slice(0, 10)), [band.id])
   const busyWith = (slot: { starts_at: string; ends_at: string }) => [
     ...(mine.data?.events ?? []).map((e) => ({ ...e, label: `${e.bands?.name ?? ''} ${e.title}` })),
     ...(mine.data?.personal ?? []),
   ].filter((o) => overlaps(o, slot)).map((o) => o.label)
+    .concat((shows.data ?? []).filter((s) => onDays(slot, s, profile.timezone)).map((s) => s.label))
 
   async function run(action: () => Promise<unknown>) {
     try { await action(); state.reload() } catch (error) { fail(error); return false }
@@ -82,6 +87,7 @@ export function MemberBoard() {
         {link && <label className="field wide"><span>{t('linkLabel2')}</span><input className="control" readOnly value={link} onFocus={(e) => e.target.select()} /></label>}
         {admin && <Guests bandId={band.id} onChange={state.reload} />}
       </div>
+      <LiveCountdown bandId={band.id} />
       <Loaded state={state}>
         {(data) => (
           <SessionView data={data} timezone={profile.timezone} onAnswer={answer} onVote={vote}
@@ -99,6 +105,7 @@ export function MemberBoard() {
             studio={<StudioPicker bandId={band.id} next={data.next} admin={admin} onChange={state.reload} />}
             songExtra={(song) => (
               <>
+                <CandidateNotes candidateId={song.id} bandId={band.id} />
                 <Button variant="ghost" onClick={() => run(() => must(backend().from('song_candidates').update({ chosen: !song.chosen }).eq('id', song.id)))}>{t(song.chosen ? 'unchoose' : 'choose')}</Button>
                 {admin && <Button variant="ghost" onClick={async () => { if (await confirm(t('confirmRemove'))) await run(() => must(backend().from('song_candidates').delete().eq('id', song.id))) }}>{t('remove')}</Button>}
               </>

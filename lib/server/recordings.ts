@@ -47,13 +47,14 @@ export async function recordingAction(request: Request, id: string, deps: Record
   if (request.method === 'DELETE') {
     // The row goes first: only the uploader or an admin can delete it.
     const { data } = await db.from('recordings').delete().eq('id', id).select('object_key')
-    const key = (data as { object_key: string }[] | null)?.[0]?.object_key
-    if (!key) return json({ code: 'FORBIDDEN' }, 403)
-    await deps.storage.remove(key)
+    const gone = (data as { object_key: string | null }[] | null)?.[0]
+    if (!gone) return json({ code: 'FORBIDDEN' }, 403)
+    if (gone.object_key) await deps.storage.remove(gone.object_key)
     return json({})
   }
   const row = await find(db, id)
-  if (!row) return json({ code: 'NOT_FOUND' }, 404)
+  // Linked takes have no stored object; the browser removes them itself.
+  if (!row?.object_key) return json({ code: 'NOT_FOUND' }, 404)
   if (request.method === 'GET') return json({ url: await deps.storage.downloadUrl(row.object_key) })
   // POST: the browser says the upload finished; check the object really is what was reserved.
   if ((await deps.storage.size(row.object_key)) !== Number(row.size_bytes)) return json({ code: 'UPLOAD_MISSING' }, 409)

@@ -56,7 +56,7 @@ describe('next session', () => {
   })
 
   it('a visitor without an account makes a date poll and answers it', async () => {
-    state.rpc = { ...state.rpc, plan_create: 'q1', quick_get: { title: 'February', slots: data.slots, candidates: [], chosen_slot: null, chosen_candidate: null, me: null } }
+    state.rpc = { ...state.rpc, plan_create: 'q1', quick_get: { title: 'February', slots: data.slots, candidates: [], comments: [], deadline: null, chosen_slot: null, chosen_candidate: null, me: null } }
     const { default: NewPoll } = await import('@/app/new/page')
     render(<Providers><NewPoll /></Providers>)
     await shown('New date poll')

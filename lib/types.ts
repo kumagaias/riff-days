@@ -1,5 +1,5 @@
 export type Role = 'owner' | 'admin' | 'member' | 'support'
-export type Profile = { id: string; display_name: string; locale: 'ja' | 'en'; timezone: string; bio: string; instruments: string; genres: string; availability: string }
+export type Profile = { id: string; display_name: string; locale: 'ja' | 'en'; timezone: string; bio: string; country?: string; instruments: string; genres: string; availability: string }
 export type Band = { id: string; name: string; name_origin: string; formed_on: string | null; genres: string; area: string; concept: string }
 export type Member = { band_id: string; user_id: string; role: Role; instruments: string; public_ok: boolean; expires_at: string | null; profiles?: { display_name: string } | null }
 export type Invite = { id: string; granted_role: Role; expires_at: string; revoked_at: string | null; max_uses: number; used_count: number }

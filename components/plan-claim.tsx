@@ -13,6 +13,13 @@ export async function signedInBands() {
   return data.session?.user ? myBands(data.session.user.id) : null
 }
 
+export async function signedInCountry() {
+  const { data } = await backend().auth.getSession()
+  if (!data.session?.user) return ''
+  const row = await must<{ country?: string } | null>(backend().from('profiles').select('country').eq('id', data.session.user.id).maybeSingle())
+  return row?.country ?? ''
+}
+
 /** Only owners and admins may add a band's events. */
 async function adminBands() {
   const bands = await signedInBands()

@@ -31,6 +31,7 @@ export default function Landing() {
             <img src="/img/festival.webp" alt="" width={492} height={216} />
           </li>
         </ul>
+        <footer><Link href="/privacy">{t('privacy')}</Link></footer>
       </main>
     </>
   )

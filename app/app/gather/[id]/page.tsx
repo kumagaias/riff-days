@@ -15,7 +15,7 @@ import { safeUrl } from '@/lib/domain/url'
 const KINDS = ['lunch', 'cafe', 'meal', 'pub'] as const
 const SEARCH = { lunch: ['ランチ', 'lunch'], cafe: ['カフェ', 'cafe'], meal: ['レストラン', 'restaurant'], pub: ['居酒屋', 'pub'] } as const
 type Going = { user_id: string; attendance: 'yes' | 'maybe' | 'no'; ticket: 'none' | 'bought' | 'unknown'; profiles: { display_name: string } | null }
-type Spot = { id: string; kind: (typeof KINDS)[number]; label: string; url: string; created_by: string; spot_votes: { user_id: string }[] }
+type Spot = { id: string; kind: (typeof KINDS)[number]; label: string; url: string; note: string; created_by: string; spot_votes: { user_id: string }[] }
 type Gather = {
   id: string; title: string; meeting_place: string; starts_at: string | null; ends_at: string | null; note: string
   discovery_events: { venue: string; city: string; official_url: string } | null; gather_members: Going[]; spots: Spot[]
@@ -45,7 +45,7 @@ export default function GatherPage() {
         async function addSpot(v: Values) {
           const url = v.url ? safeUrl(String(v.url)) : ''
           if (url === null) { fail({ code: '23514' }); return false }
-          return run(() => must(backend().from('spots').insert({ gather_id: g!.id, kind: String(v.kind), label: String(v.label).trim(), url })))
+          return run(() => must(backend().from('spots').insert({ gather_id: g!.id, kind: String(v.kind), label: String(v.label).trim(), url, note: String(v.note) })))
         }
         return (
           <>
@@ -54,6 +54,7 @@ export default function GatherPage() {
               {g.starts_at && <>{t('meetAt')}: {formatDateTime(g.starts_at, locale, profile.timezone)}<br /></>}
               {g.meeting_place && <>{t('meetingPlace')}: <ExternalLink href={mapSearch(g.meeting_place)}>{g.meeting_place}</ExternalLink><br /></>}
               {g.discovery_events && <ExternalLink href={g.discovery_events.official_url}>{t('officialPage')}</ExternalLink>}
+              {g.note && <><br />{g.note}</>}
             </p>
             {g.starts_at && g.ends_at && (
               <Button variant="ghost" onClick={() => run(async () => {
@@ -81,7 +82,7 @@ export default function GatherPage() {
                   const voted = s.spot_votes.some((v) => v.user_id === profile.id)
                   return (
                     <li key={s.id}>
-                      <span><strong>{s.label}</strong> <span className="muted">{t(s.kind)} ・ {s.spot_votes.length}{t('votes')}</span> {s.url && <ExternalLink href={s.url}>{t('open')}</ExternalLink>}</span>
+                      <span><strong>{s.label}</strong> <span className="muted">{t(s.kind)} ・ {s.spot_votes.length}{t('votes')}</span> {s.url && <ExternalLink href={s.url}>{t('open')}</ExternalLink>}{s.note && <><br /><span className="muted">{s.note}</span></>}</span>
                       <span className="row">
                         <Button variant="ghost" aria-pressed={voted} onClick={() => run(() => must(voted
                           ? backend().from('spot_votes').delete().eq('spot_id', s.id).eq('user_id', profile.id)
@@ -96,6 +97,7 @@ export default function GatherPage() {
                 { name: 'kind', label: t('spotKind'), type: 'select', options: KINDS.map((k) => ({ value: k, label: t(k) })) },
                 { name: 'label', label: t('spotName'), required: true, max: 120 },
                 { name: 'url', label: t('spotUrl'), type: 'url', max: 500 },
+                { name: 'note', label: t('spotNote'), max: 200 },
               ]} />
             </Card>
           </>

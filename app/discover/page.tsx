@@ -5,25 +5,26 @@ import { Header } from '@/components/brand'
 import { must, useLoad } from '@/components/data'
 import { Interest } from '@/components/interest'
 import { Loaded } from '@/components/list'
+import { useCountries } from '@/components/catalog'
+import { Bookmarks, ShareShow, type Show } from '@/components/shows'
 import { ExternalLink } from '@/components/plan'
-import { signedInBands } from '@/components/plan-claim'
+import { signedInBands, signedInCountry } from '@/components/plan-claim'
 import { useApp } from '@/components/providers'
 import { Button, Select } from '@/components/ui'
 import { backend } from '@/lib/backend'
 import { webSearch } from '@/lib/domain/links'
 
 const PAGE = 20
-export type Show = { id: string; country: string; city: string; venue: string; title: string; kind: string; start_date: string | null; end_date: string | null; status: string; official_url: string; verified_on: string }
-type Country = { code: string; label_ja: string; label_en: string }
-
 export default function Discover() {
   const { t, locale } = useApp()
-  const [country, setCountry] = useState('')
+  const [picked, setCountry] = useState<string>()
+  const home = useLoad(signedInCountry, [])
+  const country = picked ?? home.data ?? ''
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
-  const countries = useLoad(() => must<Country[]>(backend().from('countries').select('*').order('sort')), [])
+  const countries = useCountries()
   const bands = useLoad(signedInBands, [])
   const state = useLoad(() => {
     let q = backend().from('discovery_events').select('*')
@@ -48,7 +49,7 @@ export default function Discover() {
         <p className="muted">{t('discoverNote')}</p>
         <div className="form">
           <Select label={t('country')} value={country} onChange={change(setCountry)}
-            options={[{ value: '', label: t('allCountries') }, ...(countries.data ?? []).map((c) => ({ value: c.code, label: locale === 'ja' ? c.label_ja : c.label_en }))]} />
+            options={[{ value: '', label: t('allCountries') }, ...countries.map((c) => ({ value: c.code, label: locale === 'ja' ? c.label_ja : c.label_en }))]} />
           {field(t('eventKeyword'), query, setQuery)}
           {field(t('fromDate'), from, setFrom, 'date')}
           {field(t('toDate'), to, setTo, 'date')}
@@ -62,11 +63,14 @@ export default function Discover() {
                   <li key={e.id} className="show">
                     <span>
                       <span className="date">{e.start_date}{e.end_date && e.end_date !== e.start_date && ` – ${e.end_date}`}</span>
-                      <strong>{e.title}</strong>
+                      <strong>{e.title}{e.status !== 'scheduled' && <em className="chosen">{t(e.status)}</em>}</strong>
                       <span className="muted">{[e.country, e.city, e.venue].filter(Boolean).join(' ・ ')}</span>
                       <span className="muted"><ExternalLink href={e.official_url}>{t('officialPage')}</ExternalLink> ({t('checkedOn')} {e.verified_on})</span>
                     </span>
-                    {bands.data && <Interest eventId={e.id} bands={bands.data} />}
+                    <span className="row">
+                      {bands.data && <Interest eventId={e.id} bands={bands.data} />}
+                      <ShareShow show={e} />
+                    </span>
                   </li>
                 ))}
                 {!rows.length && <li>{t('noResults')}</li>}
@@ -78,6 +82,7 @@ export default function Discover() {
             </>
           )}
         </Loaded>
+        {bands.data && <Bookmarks />}
         <p><ExternalLink href={webSearch(`${query || 'music festival'} ${country} ${from.slice(0, 4) || new Date().getFullYear()}`)}>{t('webSearch')}</ExternalLink></p>
       </main>
     </>

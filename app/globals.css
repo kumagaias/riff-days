@@ -68,7 +68,7 @@ details[open] > summary::after { content: '▴'; }
 .take { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); padding-block: 8px; } .take audio { width: 100%; }
 .time { min-width: 56px; min-height: 36px; background: var(--text); color: var(--bg); border: 0; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
 .list .time + span { flex: 1; min-width: 0; }
-.say { flex-wrap: nowrap; } .say .control { flex: 1; min-width: 0; }
+.say .time-in { flex: 0 0 5.5em; } .say { flex-wrap: nowrap; } .say .control { flex: 1; min-width: 0; }
 .backdrop { position: fixed; inset: 0; background: #000000b3; display: grid; place-items: center; padding: 16px; z-index: 20; }
 .dialog { width: min(100%, 420px); background: var(--surface); border-radius: var(--radius); padding: 16px; }
 .toasts { position: fixed; bottom: 80px; inset-inline: 16px; display: grid; place-items: center; z-index: 30; pointer-events: none; }
@@ -109,6 +109,7 @@ details[open] > summary::after { content: '▴'; }
 @media (max-width: 719px) { .header { flex-wrap: wrap; height: auto; padding-block: 8px 0; gap: 0 16px; } .header .links { order: 3; width: 100%; justify-content: space-between; gap: 8px; margin: 0; } }
 .shell .header .links { display: none; }
 main.landing { max-width: 1040px; gap: 48px; padding-top: 24px; }
+.notes { flex-basis: 100%; font-weight: 400; }
 .stageshot { display: grid; gap: 20px; } .stageshot img { width: 100%; height: auto; border-radius: var(--radius); }
 .stageshot h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); } .stageshot p { margin: 0 0 16px; } .stageshot h1 { margin-bottom: 12px; }
 @media (min-width: 860px) { .stageshot { grid-template-columns: 1fr 1.25fr; align-items: center; } }

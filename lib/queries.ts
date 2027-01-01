@@ -26,6 +26,16 @@ export async function agenda(fromIso: string) {
   return { events, personal }
 }
 
+/** Festivals and shows the reader marked "attending", as all-day plans. */
+export async function attendingShows(today: string) {
+  const rows = await must<{ discovery_events: { id: string; title: string; start_date: string | null; end_date: string | null } | null }[]>(
+    backend().from('interests').select('discovery_events(id, title, start_date, end_date)').eq('state', 'attending').limit(50))
+  return rows.flatMap((r) => {
+    const e = r.discovery_events
+    return e?.start_date && (e.end_date ?? e.start_date) >= today ? [{ id: e.id, label: e.title, start_date: e.start_date, end_date: e.end_date }] : []
+  })
+}
+
 export function openPolls(): Promise<(Poll & { poll_slots: (Slot & { poll_votes: { user_id: string }[] })[] })[]> {
   return must(backend().from('polls').select('*, poll_slots(*, poll_votes(user_id))').eq('status', 'OPEN').order('created_at').limit(20))
 }

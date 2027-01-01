@@ -1,8 +1,7 @@
 import { v2 } from './v2'
 
 /** Every entry carries both languages: [ja, en]. */
-export const dictionary = {
-  ...v2,
+const base = {
   tagline: ['社会人バンドのための、もうひとりのメンバー。', "Your band's extra member."],
   subcopy: ['調整と管理の時間を減らして、音楽の時間を増やす。', 'More time for music. Less time managing it.'],
   signIn: ['ログイン', 'Sign in'], signUp: ['アカウント作成', 'Create account'], signOut: ['ログアウト', 'Sign out'],
@@ -77,6 +76,12 @@ export const dictionary = {
   errGeneric: ['うまくいきませんでした。時間をおいて再度お試しください。', 'Something went wrong. Please try again.'], errAuth: ['メールアドレスかパスワードが違います。', 'Wrong email or password.'], errExists: ['このメールアドレスは登録済みです。', 'That email is already registered.'], errForbidden: ['この操作の権限がありません。', 'You do not have permission for that.'], errInvite: ['この招待は使えません（期限切れ、取り消し、人数の上限のいずれかです）。', 'This invitation is expired, revoked or used up.'], errConflict: ['別の人が先に更新しました。読み直してください。', 'Someone else changed this first. Reload and try again.'], errLimit: ['上限に達しました。', 'You have reached the limit.'], errOwner: ['先にオーナーを移譲するか、バンドを解散してください。', 'Transfer ownership or dissolve the band first.'], errInput: ['入力内容を確認してください。', 'Check what you entered.'], errAiOff: ['AIは現在停止中です。手で入力してください。', 'AI is switched off. Write it by hand.'], errAiQuota: ['AIの利用上限に達しました。', 'The AI limit has been reached.'],
 } as const satisfies Record<string, readonly [string, string]>
 
+// A key defined in both files would silently replace one text with the other: fail the type check instead.
+type Clash = keyof typeof v2 & keyof typeof base
+export const noClash: Clash extends never ? true : Clash = true
+
+export const dictionary = { ...v2, ...base }
+
 export type Key = keyof typeof dictionary
 export type Locale = 'ja' | 'en'
 
@@ -85,6 +90,7 @@ export function translate(locale: Locale, key: Key): string {
 }
 
 const CODES: [string, Key][] = [
+  ['CLOSED', 'errClosed'],
   ['INVALID_EMAIL_OR_PASSWORD', 'errAuth'], ['USER_ALREADY_EXISTS', 'errExists'], ['PASSWORD_TOO', 'errInput'],
   ['INVITE_INVALID', 'errInvite'], ['VERSION_CONFLICT', 'errConflict'], ['ORDER_CONFLICT', 'errConflict'], ['ALREADY_CONFIRMED', 'errConflict'],
   ['_LIMIT', 'errLimit'], ['LAST_OWNER', 'errOwner'], ['FORBIDDEN', 'errForbidden'], ['42501', 'errForbidden'],

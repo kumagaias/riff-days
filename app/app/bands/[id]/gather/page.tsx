@@ -10,7 +10,7 @@ import { Button, Card } from '@/components/ui'
 import { backend } from '@/lib/backend'
 import { formatDateTime, zonedToUtc } from '@/lib/domain/time'
 
-type Shared = { event_id: string; title: string; start_date: string | null; name: string; state: 'interested' | 'going' }
+type Shared = { event_id: string; title: string; start_date: string | null; name: string; state: 'interested' | 'going' | 'attending' }
 type Gather = { id: string; title: string; meeting_place: string; starts_at: string | null }
 
 export default function BandGather() {
@@ -20,14 +20,14 @@ export default function BandGather() {
   const shared = useLoad(() => must<Shared[]>(backend().rpc('band_interests', { p_band: band.id })), [band.id])
   const gathers = useLoad(() => must<Gather[]>(backend().from('gathers').select('id, title, meeting_place, starts_at').eq('band_id', band.id).order('created_at', { ascending: false }).limit(30)), [band.id])
 
-  async function create(values: { title: string; event_id?: string; meeting_place?: string; starts_at?: string; ends_at?: string }) {
+  async function create(values: { title: string; event_id?: string; meeting_place?: string; starts_at?: string; ends_at?: string; note?: string }) {
     try { await must(backend().from('gathers').insert({ band_id: band.id, ...values })); gathers.reload() } catch (error) { fail(error); return false }
   }
   async function submit(v: Values) {
     const starts_at = v.start ? zonedToUtc(String(v.start), profile.timezone) : undefined
     const ends_at = v.end ? zonedToUtc(String(v.end), profile.timezone) : undefined
     if (Boolean(starts_at) !== Boolean(ends_at) || (starts_at && ends_at! <= starts_at)) { fail({ code: '23514' }); return false }
-    return create({ title: String(v.title).trim(), meeting_place: String(v.place), starts_at, ends_at })
+    return create({ title: String(v.title).trim(), meeting_place: String(v.place), starts_at, ends_at, note: String(v.note) })
   }
 
   return (
@@ -42,7 +42,10 @@ export default function BandGather() {
                 {events.map((e) => (
                   <li key={e.event_id}>
                     <span><strong>{e.title}</strong> <span className="muted">{e.start_date}</span><br />
-                      <span className="muted">{rows.filter((r) => r.event_id === e.event_id).map((r) => `${r.name} (${t(r.state)})`).join(', ')}</span></span>
+                      <span className="muted">{(['attending', 'going', 'interested'] as const).flatMap((s) => {
+                        const who = rows.filter((r) => r.event_id === e.event_id && r.state === s)
+                        return who.length ? [`${t(s)} ${who.length}${t('people')}: ${who.map((r) => r.name).join(', ')}`] : []
+                      }).join(' / ')}</span></span>
                     <Button onClick={() => create({ title: e.title, event_id: e.event_id })}>{t('newGather')}</Button>
                   </li>
                 ))}
@@ -68,6 +71,7 @@ export default function BandGather() {
             { name: 'place', label: t('meetingPlace'), max: 120 },
             { name: 'start', label: t('meetAt'), type: 'datetime-local' },
             { name: 'end', label: t('until'), type: 'datetime-local' },
+            { name: 'note', label: t('gatherNote'), type: 'textarea', max: 1000 },
           ]} />
         </details>
       </Card>

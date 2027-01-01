@@ -3,17 +3,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Header } from '@/components/brand'
-import { Catalog } from '@/components/catalog'
 import { must, useLoad } from '@/components/data'
-import { RecordForm, type Values } from '@/components/form'
 import { Loaded } from '@/components/list'
 import { Candidates, Decided, type PlanData } from '@/components/plan'
 import { Claim } from '@/components/plan-claim'
+import { PlanSettings } from '@/components/plan-settings'
 import { useApp } from '@/components/providers'
 import { Dates } from '@/components/session-board/dates'
 import { Button } from '@/components/ui'
 import { backend } from '@/lib/backend'
-import { safeUrl } from '@/lib/domain/url'
 
 const STORE = 'riffdays.plan'
 const subscribe = (fn: () => void) => { window.addEventListener('hashchange', fn); return () => window.removeEventListener('hashchange', fn) }
@@ -27,6 +25,7 @@ export default function Plan() {
   const { t, fail, toast } = useApp()
   const router = useRouter()
   const [claimed, setClaimed] = useState(false)
+  const [deleted, setDeleted] = useState(false)
   const state = useLoad(async () => (manage
     ? must<PlanData & { token: string }>(backend().rpc('plan_get', { p_manage: manage }))
     : null), [manage])
@@ -37,11 +36,6 @@ export default function Plan() {
     try { await action(); state.reload() } catch (error) { fail(error); return false }
   }
   const call = (fn: string, args: Record<string, unknown>) => run(() => must(backend().rpc(fn, { p_manage: manage, ...args })))
-  async function addTyped(v: Values) {
-    const url = v.url ? safeUrl(String(v.url)) : ''
-    if (url === null) { fail({ code: '23514' }); return false }
-    return call('plan_add', { p_label: String(v.name), p_url: url })
-  }
   async function copy(text: string) {
     await navigator.clipboard?.writeText(text).then(() => toast('copied'), () => {})
   }
@@ -51,7 +45,8 @@ export default function Plan() {
     <>
       <Header />
       <main>
-        {claimed ? <><h1>{t('savedToBand')}</h1><Link className="btn primary" href="/app">{t('home')}</Link></>
+        {deleted ? <><h1>{t('planDeleted')}</h1><Link href="/new">{t('makePoll')}</Link></>
+          : claimed ? <><h1>{t('savedToBand')}</h1><Link className="btn primary" href="/app">{t('home')}</Link></>
           : manage === '' || dead ? <><h1>{t(dead ? 'linkDead' : 'noPlan')}</h1><Link href="/new">{t('makePoll')}</Link></>
           : state.error && !state.data ? <><p className="warn">{t('errGeneric')}</p><Button onClick={state.reload}>{t('retry')}</Button></>
           : (
@@ -86,16 +81,9 @@ export default function Plan() {
                         <Button variant="ghost" onClick={() => call('plan_remove', { p_candidate: c.id })}>{t('remove')}</Button>
                       </>
                     )} />
-                    <details className="card">
-                      <summary>{t('addOption')}</summary>
-                      <h3>{t('fromCatalog')}</h3>
-                      <Catalog action={(s) => <Button onClick={() => call('plan_add', { p_ref: s.id })}>{t('add')}</Button>} />
-                      <h3>{t('orType')}</h3>
-                      <RecordForm reset submit={t('add')} onSubmit={addTyped} fields={[
-                        { name: 'name', label: t('studioName'), required: true, max: 160 },
-                        { name: 'url', label: t('bookingUrl'), type: 'url', max: 500 },
-                      ]} />
-                    </details>
+                    <PlanSettings plan={plan} call={call} onDelete={async () => {
+                      try { await must(backend().rpc('plan_delete', { p_manage: manage })); window.sessionStorage.removeItem(STORE); setDeleted(true) } catch (error) { fail(error) }
+                    }} />
                     {plan.chosen_slot && <Claim manage={manage!} onDone={() => { window.sessionStorage.removeItem(STORE); setClaimed(true) }} />}
                   </>
                 )

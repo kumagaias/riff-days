@@ -5,7 +5,7 @@ import { must, useLoad } from './data'
 import { useApp } from './providers'
 import { Button } from './ui'
 
-type Row = { state: 'interested' | 'going'; interest_shares: { band_id: string }[] }
+type Row = { state: 'interested' | 'going' | 'attending'; interest_shares: { band_id: string }[] }
 
 /** Private by default; sharing is a separate, reversible choice per band. */
 export function Interest({ eventId, bands }: { eventId: string; bands: MyBand[] }) {
@@ -28,7 +28,7 @@ export function Interest({ eventId, bands }: { eventId: string; bands: MyBand[] 
 
   return (
     <span className="row">
-      {(['interested', 'going'] as const).map((s) => (
+      {(['interested', 'going', 'attending'] as const).map((s) => (
         <Button key={s} variant="ghost" aria-pressed={mine?.state === s} onClick={() => set(s)}>{t(s)}</Button>
       ))}
       {mine && bands.map((b) => {

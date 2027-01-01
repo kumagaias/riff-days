@@ -13,13 +13,15 @@ vi.mock('next/link', () => ({ default: ({ href, children, ...p }: { href: string
 import { BandRoom } from '@/components/band'
 import { Providers } from '@/components/providers'
 import { AppShell } from '@/components/session'
+import { parseClock } from '@/lib/domain/board'
+import { onDays, toIcs } from '@/lib/domain/ics'
 import { mapSearch, matches, webSearch } from '@/lib/domain/links'
 
 const slot = { id: 'd1', poll_id: 'p', poll: '', starts_at: event.starts_at, ends_at: event.ends_at, place: '', answers: [{ name: 'Ben', a: 'yes', guest: false }] }
 const plan = {
-  title: 'February', token: 'answer-token', chosen_slot: 'd1', chosen_candidate: 'c1',
+  title: 'February', token: 'answer-token', chosen_slot: 'd1', chosen_candidate: 'c1', deadline: null, comments: [],
   slots: [slot, { ...slot, id: 'd2' }],
-  candidates: [{ id: 'c1', label: 'Kite', url: 'https://example.com/book', votes: 2 }, { id: 'c2', label: 'Loft', url: '', votes: 0 }],
+  candidates: [{ id: 'c1', kind: 'studio', label: 'Kite', url: 'https://example.com/book', votes: 2 }, { id: 'c2', kind: 'studio', label: 'Loft', url: '', votes: 0 }],
 }
 const show = { id: 'ev1', country: 'JP', city: 'Chiba', venue: 'Park', title: 'Sample Fest', kind: 'festival', start_date: '2027-09-11', end_date: '2027-09-12', status: 'scheduled', official_url: 'https://example.com/fest', verified_on: '2027-01-01' }
 const gather = {
@@ -75,7 +77,7 @@ describe('v2', () => {
     await press('Add')
     expect(args('rpc.plan_add')[0]).toMatchObject({ p_ref: 'cat1' })
     fill('Studio name', 'My room')
-    await submit('Add')
+    await act(async () => { fireEvent.submit(screen.getByLabelText('Studio name').closest('form')!) })
     expect(args('rpc.plan_add')[1]).toMatchObject({ p_label: 'My room' })
     await shown('Save this to your band')
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Save this to your band' }).length).toBeGreaterThan(0))
@@ -114,7 +116,7 @@ describe('v2', () => {
   it('a band sees shared events, plans a get-together and picks a place to eat', async () => {
     const { default: BandGather } = await import('@/app/app/bands/[id]/gather/page')
     render(<Providers><AppShell><BandRoom><BandGather /></BandRoom></AppShell></Providers>)
-    await shown('Ben (Want to go)')
+    await shown(/Want to go 1: Ben/)
     await press('Plan a get-together')
     expect(args('gathers.insert')[0]).toMatchObject({ event_id: 'ev1', band_id: 'b1' })
     fill('Title', 'Beers')
@@ -135,5 +137,88 @@ describe('v2', () => {
     await submit('Add')
     expect(args('spots.insert')[0]).toMatchObject({ label: 'Udon', kind: 'lunch' })
     nav.params = { id: 'b1', token: 'tok' }
+  })
+})
+
+describe('v2 follow-up', () => {
+  it('reads typed positions and writes a calendar file', () => {
+    expect([parseClock('1:23'), parseClock('95'), parseClock('1:75'), parseClock('soon'), parseClock('999:00')]).toEqual([83, 95, null, null, null])
+    const day = { id: 'f', label: 'Fest, day; 1', start_date: '2027-02-13', end_date: '2027-02-14' }
+    const timed = { id: 'r', label: 'Rehearsal', starts_at: '2027-02-13T10:00:00Z', ends_at: '2027-02-13T12:00:00Z' }
+    const file = toIcs([day, timed, { ...day, id: 'g', end_date: null }], new Date('2027-01-01T00:00:00Z'))
+    expect(file).toContain('DTSTART;VALUE=DATE:20270213\r\nDTEND;VALUE=DATE:20270215')
+    expect(file).toContain('DTSTART:20270213T100000Z')
+    expect(file).toContain('SUMMARY:Fest\\, day\\; 1')
+    expect(onDays(timed, day, 'Asia/Tokyo')).toBe(true)
+    expect(onDays({ starts_at: '2027-02-12T13:00:00Z', ends_at: '2027-02-12T15:00:00Z' }, day, 'Asia/Tokyo')).toBe(false)
+  })
+
+  it('the organizer sets a deadline, adds a show and deletes the plan', async () => {
+    window.location.hash = '#manage-token'
+    const { default: Plan } = await import('@/app/plan/page')
+    render(<Providers><Plan /></Providers>)
+    await shown('Sample Fest')
+    const add = screen.getAllByRole('button', { name: 'Add' })
+    await act(async () => { fireEvent.click(add.find((b) => b.closest('li')?.textContent?.includes('Sample Fest'))!) })
+    expect(args('rpc.plan_add')[0]).toMatchObject({ p_ref: 'ev1', p_kind: 'event' })
+    fill('Answers close', '2027-02-01T12:00')
+    await submit('Set the deadline')
+    expect(args('rpc.plan_deadline')[0]).toMatchObject({ p_manage: 'manage-token' })
+    await press('Delete this plan')
+    await press('Confirm')
+    await shown('Plan deleted')
+  })
+
+  it('an answerer sees the deadline and leaves a comment', async () => {
+    state.rpc = { ...state.rpc, quick_get: { ...plan, deadline: '2020-01-01T00:00:00Z', comments: [{ name: 'Ben', comment: 'See you' }], me: { name: 'Hana', comment: '', dates: {}, picks: {}, songs: {} } } }
+    const { default: Answer } = await import('@/app/p/[token]/page')
+    render(<Providers><Answer /></Providers>)
+    await shown('See you')
+    await shown(/Answers are closed/)
+    fill('Comment (optional)', 'Late')
+    await submit('Send comment')
+    expect(args('rpc.quick_answer')[0]).toMatchObject({ p_comment: 'Late' })
+  })
+
+  it('band extras: countdown, notes, linked takes, shared links, privacy and the sample', async () => {
+    Object.assign(state.tables, {
+      song_readiness: [{ song_id: 's1', level: 5 }],
+      events: [{ ...event, type: 'LIVE', status: 'CONFIRMED', title: 'Spring Gig', setlist_items: [{ song_id: 's1' }] }],
+      song_candidates: [{ assignee_id: 'u1', note: 'Slow bridge' }],
+      recordings: [{ id: 'r9', title: 'Phone take', ready: true, uploaded_by: 'u1', external_url: 'https://example.com/take', recording_comments: [] }],
+      bookmarks: [{ id: 'm1', title: 'Local show', url: 'https://example.com/local' }],
+    })
+    const { LiveCountdown } = await import('@/components/session-board/countdown')
+    const { CandidateNotes } = await import('@/components/session-board/notes')
+    const { Recordings } = await import('@/components/session-board/recordings')
+    const { Bookmarks, ShareShow } = await import('@/components/shows')
+    render(<Providers><AppShell><LiveCountdown bandId="b1" /><CandidateNotes candidateId="c1" bandId="b1" /><Recordings bandId="b1" admin /><Bookmarks /><ShareShow show={show as never} /></AppShell></Providers>)
+    await shown('Spring Gig')
+    await shown(/Songs ready 1\/1/)
+    await shown(/Slow bridge/)
+    await submit('Save')
+    expect(args('song_candidates.update')[0]).toMatchObject({ note: 'Slow bridge' })
+    fill('Time (1:23)', '1:23')
+    fill('Comment at this moment', 'rushing')
+    const say = screen.getByLabelText('Comment at this moment').closest('form')!
+    await act(async () => { fireEvent.submit(say) })
+    expect(args('recording_comments.insert')[0]).toMatchObject({ at_seconds: 83 })
+    fill('Title', 'Another take')
+    fill(/Reference URL/, 'https://example.com/other')
+    await act(async () => { fireEvent.submit(screen.getByLabelText(/Reference URL/).closest('form')!) })
+    expect(args('rpc.add_recording_link')[0]).toMatchObject({ p_title: 'Another take' })
+    fill('Name', 'Another show')
+    fill(/Page URL/, 'https://example.com/another')
+    await act(async () => { fireEvent.submit(screen.getByLabelText(/Page URL/).closest('form')!) })
+    expect(args('bookmarks.insert')[0]).toMatchObject({ title: 'Another show' })
+    await press('Share the official page')
+    cleanup()
+    const { default: Demo } = await import('@/app/demo/page')
+    const { default: Privacy } = await import('@/app/privacy/page')
+    render(<Providers><Demo /><Privacy /></Providers>)
+    await press('Going')
+    await shown('Meet at the north gate, 11:00')
+    await press('Vote')
+    await shown('Terms and privacy')
   })
 })

@@ -11,8 +11,8 @@ Live: <https://riffdays.kumagaias.com> — try `/demo`, or make a poll at `/new`
 
 | | Without an account | Signed in, in a band |
 |---|---|---|
-| **Play** | Date poll with a separate organizer link and answer link, studio options and votes, official booking page | Your own clashes (only you see them), song choices with "can play", recordings with time-stamped comments that become practice tasks, setlists |
-| **Discover** | Festival search in JP, US, GB, DE, CA, AU and a studio list, each with its source and the date it was checked | Private "interested / want to go", shared with a band only when you choose |
+| **Play** | Date poll with a separate organizer link and answer link, deadline, comments, studio and festival options with votes | Your own clashes (only you see them), song choices with "can play", lead and practice notes, uploaded or linked takes with time-stamped comments that become practice tasks, setlists with MC templates, countdown to the next show, `.ics` export |
+| **Discover** | Festival search in JP, US, GB, DE, CA, AU and a studio list, each with its source and the date it was checked | Private "interested / want to go / attending", shared with a band only when you choose |
 | **Gather** | — | Meeting place, attendance, self-reported tickets, lunch and after-show picks with votes |
 
 riffdays does not show studio availability, sell tickets or collect restaurant data: it links to the
@@ -24,6 +24,9 @@ Hosting (Next.js), managed PostgreSQL with row level security, managed auth, the
 the S3 integration for recordings and the Amazon Bedrock integration for optional drafts.
 Developed with a coding agent using the Amplify agent skill
 (`aws agent-toolkit add-skill --skill-name aws-amplify`) and `aws amplifygen3`.
+
+Account-free actions are limited per source address inside the database, using the address the
+platform's edge sets; only a salted hash is kept, for a day.
 
 Who can read what is decided in the database: every private table has row level security, and
 account-free links reach only a few `SECURITY DEFINER` functions that check a hashed token.

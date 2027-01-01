@@ -44,3 +44,11 @@ export function guestSecret(storage: Pick<Storage, 'getItem' | 'setItem'>): stri
   storage.setItem('riffdays.guest', fresh)
   return fresh
 }
+
+/** "1:23" (or plain seconds) typed by hand, for takes played outside this app. */
+export function parseClock(text: string): number | null {
+  const m = /^(?:(\d{1,3}):([0-5]\d)|(\d{1,5}))$/.exec(text.trim())
+  if (!m) return null
+  const seconds = m[3] !== undefined ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2])
+  return seconds <= 36_000 ? seconds : null
+}

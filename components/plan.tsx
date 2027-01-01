@@ -5,8 +5,8 @@ import { formatDateTime } from '@/lib/domain/time'
 import { safeUrl } from '@/lib/domain/url'
 import { useApp } from './providers'
 
-export type Candidate = { id: string; label: string; url: string; votes: number }
-export type PlanData = { title: string; slots: BoardSlot[]; candidates: Candidate[]; chosen_slot: string | null; chosen_candidate: string | null }
+export type Candidate = { id: string; kind: 'studio' | 'event'; label: string; url: string; votes: number }
+export type PlanData = { title: string; slots: BoardSlot[]; candidates: Candidate[]; chosen_slot: string | null; chosen_candidate: string | null; deadline: string | null; comments: { name: string; comment: string }[] }
 
 export function ExternalLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   const url = safeUrl(href)
@@ -25,28 +25,33 @@ export function Decided({ plan }: { plan: PlanData }) {
       <span>{t('decidedTitle')}</span>
       <strong>{formatDateTime(slot.starts_at, locale, zone)}</strong>
       {studio && <span>{studio.label}</span>}
-      {studio?.url && <><ExternalLink className="btn primary" href={studio.url}>{t('bookingPage')}</ExternalLink><small>{t('checkAvailability')}</small></>}
+      {studio?.url && (studio.kind === 'event'
+        ? <ExternalLink className="btn primary" href={studio.url}>{t('officialPage')}</ExternalLink>
+        : <><ExternalLink className="btn primary" href={studio.url}>{t('bookingPage')}</ExternalLink><small>{t('checkAvailability')}</small></>)}
     </div>
   )
 }
 
 export function Candidates({ plan, action }: { plan: PlanData; action: (c: Candidate) => ReactNode }) {
   const { t } = useApp()
-  if (!plan.candidates.length) return null
-  return (
-    <section className="card">
-      <h2>{t('studioVote')}</h2>
-      <ul className="list">
-        {plan.candidates.map((c) => (
-          <li key={c.id}>
-            <span>
-              <strong>{c.label}</strong>{c.id === plan.chosen_candidate && <em className="chosen">{t('chosen')}</em>}<br />
-              <span className="muted">{c.votes}{t('votes')} {c.url && <ExternalLink href={c.url}>{t('bookingPage')}</ExternalLink>}</span>
-            </span>
-            <span className="row">{action(c)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
+  return (['studio', 'event'] as const).map((kind) => {
+    const list = plan.candidates.filter((c) => c.kind === kind)
+    if (!list.length) return null
+    return (
+      <section key={kind} className="card">
+        <h2>{t(kind === 'studio' ? 'studioVote' : 'eventVote')}</h2>
+        <ul className="list">
+          {list.map((c) => (
+            <li key={c.id}>
+              <span>
+                <strong>{c.label}</strong>{c.id === plan.chosen_candidate && <em className="chosen">{t('chosen')}</em>}<br />
+                <span className="muted">{c.votes}{t('votes')} {c.url && <ExternalLink href={c.url}>{t(kind === 'studio' ? 'bookingPage' : 'officialPage')}</ExternalLink>}</span>
+              </span>
+              <span className="row">{action(c)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  })
 }

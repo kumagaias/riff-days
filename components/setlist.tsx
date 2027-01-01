@@ -46,6 +46,7 @@ export function Setlist({ event, admin }: { event: BandEvent; admin: boolean }) 
           const name = (i: SetlistItem) => i.kind === 'SONG' ? songs.find((s) => s.id === i.song_id)?.title ?? i.label : i.label || t(i.kind as 'MC')
           async function add(v: Values) {
             const song = songs.find((s) => s.id === v.song)
+            const script = String(v.script) || (v.kind === 'MC' && v.template ? t(v.template as 'mcOpenText') : '')
             const isSong = v.kind === 'SONG'
             if (isSong && !song) { fail({ code: '23514' }); return false }
             let version: string | null = null
@@ -59,7 +60,7 @@ export function Setlist({ event, admin }: { event: BandEvent; admin: boolean }) 
               event_id: event.id, position: (items.at(-1)?.position ?? 0) + 1, kind: String(v.kind),
               song_id: isSong ? song!.id : null, song_version_id: version,
               duration_seconds: Number(v.seconds) || (isSong ? song!.estimated_seconds : 60),
-              label: String(v.label), script: String(v.script), speaker_id: v.speaker || null,
+              label: String(v.label), script, speaker_id: v.speaker || null,
             }))
           }
           return (
@@ -103,6 +104,7 @@ function AddItem({ songs, people, onAdd }: { songs: Song[]; people: { value: str
       { name: 'seconds', label: t('duration'), type: 'number' },
       { name: 'label', label: t('title'), max: 120 },
       { name: 'speaker', label: t('speaker'), type: 'select', options: [{ value: '', label: t('none') }, ...people] },
+      { name: 'template', label: t('mcTemplate'), type: 'select', options: [{ value: '', label: t('mcNone') }, ...(['mcOpen', 'mcSong', 'mcClose'] as const).map((k) => ({ value: `${k}Text`, label: t(k) }))] },
       { name: 'script', label: t('script'), type: 'textarea', max: 4000 },
     ]} />
   )
