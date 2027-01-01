@@ -6,7 +6,8 @@ import { must, useLoad } from '@/components/data'
 import { Interest } from '@/components/interest'
 import { Loaded } from '@/components/list'
 import { ExternalLink } from '@/components/plan'
-import { signedInBands, signedInCountry } from '@/components/plan-claim'
+import { useCountry } from '@/components/country'
+import { signedInBands } from '@/components/plan-claim'
 import { useApp } from '@/components/providers'
 import { Chips, ResultBar, SearchFilters, useSort } from '@/components/search'
 import { ShowCard } from '@/components/show-card'
@@ -21,15 +22,16 @@ const RANGES = [['all', 'rangeAll', 0], ['3', 'range3', 3], ['6', 'range6', 6], 
 
 export default function Discover() {
   const { t } = useApp()
-  const [picked, setCountry] = useState<string>()
-  const home = useLoad(signedInCountry, [])
-  const country = picked ?? home.data ?? ''
+  const country = useCountry()
   const [range, setRange] = useState<(typeof RANGES)[number][0]>('all')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [query, setQuery] = useState('')
   const { sort, here, order } = useSort<'soon' | 'name' | 'country'>('soon')
-  const [page, setPage] = useState(0)
+  // Back to the first page when the country changes in the header.
+  const [at, setAt] = useState({ page: 0, country: '' })
+  const page = at.country === country ? at.page : 0
+  const setPage = (next: number) => setAt({ page: next, country })
   const bands = useLoad(signedInBands, [])
   const today = new Date().toISOString().slice(0, 10)
   const months = RANGES.find(([id]) => id === range)![2]
@@ -58,7 +60,7 @@ export default function Discover() {
       <main>
         <h1>{t('findShows')}</h1>
         <p className="muted">{t('discoverNote')}</p>
-        <SearchFilters label={t('eventKeyword')} query={query} onQuery={change(setQuery)} country={country} onCountry={change(setCountry)}>
+        <SearchFilters label={t('eventKeyword')} query={query} onQuery={change(setQuery)}>
           <Chips label={t('period')} value={range} onChange={change(setRange)} options={RANGES.map(([id, label]) => ({ value: id, label: t(label) }))} />
           {range === 'custom' && (
             <div className="between-dates">

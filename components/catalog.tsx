@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { backend } from '@/lib/backend'
 import { mapSearch, matches } from '@/lib/domain/links'
 import { flag, nearest, type Point } from '@/lib/domain/shows'
+import { useCountry } from './country'
 import { must, useLoad } from './data'
 import { Loaded } from './list'
 import { ResultBar, ResultCard, SearchFilters, useSort } from './search'
@@ -48,19 +49,19 @@ export function ShowPicker({ action }: { action: (e: Show) => ReactNode }) {
 export function Catalog({ action }: { action?: (s: CatalogStudio) => ReactNode }) {
   const { t } = useApp()
   const [query, setQuery] = useState('')
-  const [country, setCountry] = useState('')
+  const country = useCountry()
   const { sort, here, order } = useSort<'name'>('name')
   const state = useLoad(() => must<CatalogStudio[]>(backend().from('catalog_studios').select('*').order('name').limit(200)), [])
   return (
     <>
-      <SearchFilters label={t('keyword')} query={query} onQuery={setQuery} country={country} onCountry={setCountry} />
+      <SearchFilters label={t('keyword')} query={query} onQuery={setQuery} />
       <Loaded state={state}>
         {(all) => {
           const found = all.filter((s) => (!country || s.country === country) && matches([s.name, s.city, s.station, s.features], query))
           if (here) found.sort((a, b) => nearest(here, a) - nearest(here, b))
           return (
             <>
-              <ResultBar count={found.length} sort={sort} sorts={['name', 'near']} onSort={order} />
+              <ResultBar count={found.length} unit="countStudios" sort={sort} sorts={['name', 'near']} onSort={order} />
               <ul className="events">
                 {found.map((s) => (
                   <ResultCard key={s.id}

@@ -32,3 +32,14 @@ export function monthsAfter(today: string, months: number): string {
   const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate()
   return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10)
 }
+
+export const HOME_COUNTRIES = ['JP', 'US', 'GB', 'DE', 'CA', 'AU']
+
+const ZONES: [RegExp, string][] = [
+  [/^Asia\/Tokyo$/, 'JP'], [/^Europe\/London$/, 'GB'], [/^Europe\/(Berlin|Busingen)$/, 'DE'], [/^Australia\//, 'AU'],
+  [/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Moncton|Whitehorse|Iqaluit)$/, 'CA'],
+  [/^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Indiana\/.+|Kentucky\/.+)|Pacific\/Honolulu)$/, 'US'],
+]
+
+/** A guess at the reader's country that needs no permission; '' when it is not one we list. */
+export const countryOfTimeZone = (zone: string) => ZONES.find(([pattern]) => pattern.test(zone))?.[1] ?? ''

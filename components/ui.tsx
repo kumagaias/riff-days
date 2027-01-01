@@ -18,7 +18,7 @@ export function Loading({ label }: { label: string }) {
   return <p className="loading" role="status"><span aria-hidden="true"><i /><i /><i /><i /></span>{label}</p>
 }
 
-export type Option = { value: string; label: string }
+export type Option = { value: string; label: string; short?: string }
 
 /** Custom listbox so dropdowns match the service on every platform. */
 export function Select({ label, value, options, onChange }: { label: string; value: string; options: Option[]; onChange: (v: string) => void }) {
@@ -39,7 +39,7 @@ export function Select({ label, value, options, onChange }: { label: string; val
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1) }
           if (e.key === 'Escape') setOpen(false)
         }}>
-        <span id={`${id}v`}>{current?.label ?? ''}</span><span aria-hidden="true">▾</span>
+        <span id={`${id}v`}>{current?.short ?? current?.label ?? ''}</span><span aria-hidden="true">▾</span>
       </button>
       {open && (
         <ul id={`${id}list`} role="listbox" aria-label={label}>

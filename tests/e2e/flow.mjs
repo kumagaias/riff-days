@@ -316,6 +316,9 @@ await step('landing and sign up', async () => {
   })
   await step('find a festival, share it with the band and gather', async () => {
     await a.goto(`${base}/discover`)
+    // The list starts with the country of the device's clock; look at every country.
+    await a.getByRole('combobox', { name: /Country/ }).click()
+    await a.getByRole('option', { name: 'All countries' }).click()
     await a.getByRole('heading', { name: 'WOMADelaide 2027' }).waitFor()
     await a.context().grantPermissions(['geolocation'])
     await a.context().setGeolocation({ latitude: 35.68, longitude: 139.76 })
@@ -394,6 +397,8 @@ await step('landing and sign up', async () => {
   })
   await step('sign out erases offline copies', async () => {
     await a.goto(`${base}/app`)
+    // Let the page finish reading before the session goes away.
+    await a.waitForLoadState('networkidle')
     await a.getByLabel('Menu').click()
     await a.getByRole('button', { name: 'Sign out' }).click()
     await a.waitForURL(`${base}/`)

@@ -24,7 +24,7 @@ export const v2 = {
   startTime: ['開始時刻', 'Start time'], anotherTime: ['別の時刻を追加', 'Add another time'],
   period: ['開催期間', 'When'], rangeAll: ['すべての日程', 'Any date'], range3: ['3か月以内', 'Next 3 months'], range6: ['半年以内', 'Next 6 months'], rangeCustom: ['期間を指定', 'Pick dates'],
   sortBy: ['並び順', 'Sort'], sort_soon: ['開催が近い順', 'Soonest'], sort_near: ['現在地から近い順', 'Nearest to me'], sort_name: ['名前順', 'Name'], sort_country: ['国順', 'Country'],
-  countShows: ['件', ' events'], about: ['約', 'about '], noPosition: ['現在地を取得できませんでした。端末の位置情報の許可を確認してください。', 'Could not get your position. Check the location permission.'],
+  countStudios: ['件', ' studios'], countShows: ['件', ' events'], about: ['約', 'about '], noPosition: ['現在地を取得できませんでした。端末の位置情報の許可を確認してください。', 'Could not get your position. Check the location permission.'],
   share: ['共有', 'Share'], stationMark: ['駅', 'station'], menu: ['メニュー', 'Menu'], footerLinks: ['このサイトについて', 'About this site'], contact: ['お問い合わせ', 'Contact'],
   festPlan: ['当日プラン', 'Day plan'], festOther: ['ほかのフェスの当日プランをつくる', 'Plan another festival'],
   festNote: ['出演者と時間を入れて、見たいものを各自で選びます。時間は公式の発表を見て入力してください。', 'Add acts and times, then each of you picks what to see. Take the times from the official announcement.'],

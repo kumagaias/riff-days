@@ -7,3 +7,6 @@ export function matches(fields: string[], query: string): boolean {
   const text = fields.join(' ').toLowerCase()
   return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
+
+/** The shared contact form, asked to open in the reader's language. */
+export const contactUrl = (locale: string) => `https://kumagaias.com/?lang=${locale === 'ja' ? 'ja' : 'en'}#/contact`

@@ -1,7 +1,6 @@
 'use client'
 import { useState, type ReactNode } from 'react'
-import { flag, type Point } from '@/lib/domain/shows'
-import { useCountries } from './catalog'
+import type { Point } from '@/lib/domain/shows'
 import { useApp } from './providers'
 import { Select } from './ui'
 
@@ -18,22 +17,16 @@ export function Chips<T extends string>({ label, value, options, onChange }: {
   )
 }
 
-/** The search box and country chips shared by the festival and studio lists. */
-export function SearchFilters({ label, query, onQuery, country, onCountry, children }: {
+/** The search box and filters shared by the festival and studio lists. The country is chosen in the header. */
+export function SearchFilters({ label, query, onQuery, children }: {
   label: string
   query: string
   onQuery: (value: string) => void
-  country: string
-  onCountry: (value: string) => void
   children?: ReactNode
 }) {
-  const { t, locale } = useApp()
-  const countries = useCountries()
   return (
     <div className="filters">
       <input className="control search" type="search" aria-label={label} placeholder={label} value={query} onChange={(e) => onQuery(e.target.value)} />
-      <Chips label={t('country')} value={country} onChange={onCountry}
-        options={[{ value: '', label: t('allCountries') }, ...countries.map((c) => ({ value: c.code, label: `${flag(c.code)} ${locale === 'ja' ? c.label_ja : c.label_en}` }))]} />
       {children}
     </div>
   )
@@ -54,11 +47,11 @@ export function useSort<S extends string>(initial: S) {
   return { sort, here: sort === 'near' ? here : null, order }
 }
 
-export function ResultBar({ count, sort, sorts, onSort }: { count: number; sort: string; sorts: string[]; onSort: (next: string) => void }) {
+export function ResultBar({ count, unit = 'countShows', sort, sorts, onSort }: { count: number; unit?: 'countShows' | 'countStudios'; sort: string; sorts: string[]; onSort: (next: string) => void }) {
   const { t } = useApp()
   return (
     <div className="row between result-bar">
-      <strong aria-live="polite">{count}{t('countShows')}</strong>
+      <strong aria-live="polite">{count}{t(unit)}</strong>
       <Select label={t('sortBy')} value={sort} onChange={onSort} options={sorts.map((s) => ({ value: s, label: t(`sort_${s}` as 'sort_near') }))} />
     </div>
   )

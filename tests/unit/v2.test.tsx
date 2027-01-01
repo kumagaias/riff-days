@@ -17,6 +17,7 @@ import { parseClock } from '@/lib/domain/board'
 import { onDays, toIcs } from '@/lib/domain/ics'
 import { distanceKm, flag, monthsAfter, sortShows } from '@/lib/domain/shows'
 import { clashing, freeTime } from '@/lib/domain/fest'
+import { countryOfTimeZone } from '@/lib/domain/shows'
 import { firstPaint } from '@/lib/i18n/first-paint'
 import { mapSearch, matches, webSearch } from '@/lib/domain/links'
 
@@ -105,6 +106,7 @@ describe('v2', () => {
     await shown('Sample Fest')
     fill('Name, place or artist', 'Chiba%,')
     await shown('Only you can see this until you share it.')
+    await act(async () => { fireEvent.click(screen.getByRole('combobox', { name: /Country/ })) })
     await press('🇯🇵 Japan')
     await press('Pick dates')
     fill('From', '2027-09-01')
@@ -161,6 +163,18 @@ describe('v2', () => {
 })
 
 describe('v2 follow-up', () => {
+  it('guesses the country from the clock and opens the sign-in dialog from My bands', async () => {
+    expect(['Asia/Tokyo', 'Europe/London', 'America/Toronto', 'America/Chicago', 'Australia/Perth', 'Asia/Seoul'].map(countryOfTimeZone)).toEqual(['JP', 'GB', 'CA', 'US', 'AU', ''])
+    state.user = null
+    const { default: Privacy } = await import('@/app/privacy/page')
+    render(<Providers><Privacy /></Providers>)
+    await shown('Sign in')
+    await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'My bands' })) })
+    expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeTruthy()
+    await press('Cancel')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('hides the prerendered Japanese until the reader\'s language is on screen', async () => {
     window.localStorage.setItem('riffdays.locale', 'en')
     new Function(firstPaint)()
