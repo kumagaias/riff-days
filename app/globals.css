@@ -116,3 +116,4 @@ main.landing { max-width: 1040px; gap: 48px; padding-top: 24px; }
 .pillars { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); list-style: none; margin: 0; padding: 0; }
 .pillars li { border-top: 2px solid var(--accent); padding-top: 12px; display: grid; gap: 10px; align-content: start; } .pillars p { margin: 0; color: var(--muted); } .pillars img { width: 100%; height: auto; border-radius: var(--radius); }
 .pillars a { font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+h1 { word-break: auto-phrase; }
