@@ -133,7 +133,7 @@ h1 { word-break: auto-phrase; }
 .slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .slot { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .slot strong { flex: 1; min-width: 0; } .slot.empty { border-style: dashed; padding-block: 20px; }
-@media (min-width: 800px) { main.poll-new { max-width: 940px; } .picker { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 800px) { .picker { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .filters { display: grid; gap: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 40px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
@@ -156,10 +156,12 @@ h1 { word-break: auto-phrase; }
 }
 .menu > summary.btn::after { content: none; } .event-body strong { white-space: nowrap; }
 .slot small { display: block; font-weight: 400; }
-/* Public pages share one left edge, so the header stays put and lines up with every page. */
-body:not(:has(.shell)) main:not(.landing, .auth-page) { max-width: 1040px; grid-template-columns: minmax(0, 688px); }
-body:not(:has(.shell)) main.poll-new { grid-template-columns: minmax(0, 908px); }
-@media (min-width: 720px) { .header:has(.links) .brand { min-width: calc((100% - 1040px) / 2); } }
+/* Public pages share one width: header menu, content and footer start and end on the same lines.
+   The logo sits in the left margin, so the first menu link starts where the content does. */
+body:not(:has(.shell)) main:not(.auth-page) { max-width: 1040px; }
+body:not(:has(.shell)) .header { padding-right: max(16px, calc((100% - 1040px) / 2 + 16px)); }
+/* 100% is the header without its padding: this comes out as (window - 1040px) / 2 - 16px. */
+@media (min-width: 720px) { body:not(:has(.shell)) .header .brand { min-width: calc(100% - 1024px); } }
 html[data-pending] body { visibility: hidden; }
 /* A single section needs no rule above it. */
 main > .card:first-child { border-top: 0; padding-top: 0; }
