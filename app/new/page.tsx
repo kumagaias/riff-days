@@ -7,6 +7,7 @@ import { DatePicker, isPast, type Option } from '@/components/date-picker'
 import { useApp } from '@/components/providers'
 import { Button, Select } from '@/components/ui'
 import { backend } from '@/lib/backend'
+import { PART_HOURS } from '@/lib/domain/day-part'
 
 const MAX_DATES = 20
 
@@ -19,6 +20,8 @@ export default function NewPoll() {
   const [startTime, setStartTime] = useState('19:00')
   const [hours, setHours] = useState('2')
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState('parts')
+  const parts = mode === 'parts'
 
   async function create(event: FormEvent) {
     event.preventDefault()
@@ -26,7 +29,7 @@ export default function NewPoll() {
     try {
       // A date and time without a zone is read as the visitor's own clock.
       const starts = options.map((o) => new Date(`${o.date}T${o.time || startTime}`).toISOString())
-      const manage = await must<string>(backend().rpc('plan_create', { p_title: title.trim(), p_starts: starts, p_hours: Number(hours) }))
+      const manage = await must<string>(backend().rpc('plan_create', { p_title: title.trim(), p_starts: starts, p_hours: parts ? PART_HOURS : Number(hours) }))
       router.push(`/plan#${manage}`)
     } catch (error) { fail(error); setBusy(false) }
   }
@@ -41,9 +44,11 @@ export default function NewPoll() {
             <span>{t('pollName')}</span>
             <input className="control" required maxLength={80} value={title} placeholder={t('pollNameHint')} onChange={(e) => setTitle(e.target.value)} />
           </label>
-          <DatePicker value={options} max={MAX_DATES} startTime={startTime} onStartTime={setStartTime} onChange={setOptions} />
-          <Select label={t('length')} value={hours} onChange={setHours}
-            options={['1', '2', '3', '4', '6'].map((h) => ({ value: h, label: `${h}${t('hours')}` }))} />
+          <Select label={t('howTime')} value={mode} onChange={(next) => { setMode(next); setOptions([]) }}
+            options={[{ value: 'parts', label: t('roughTime') }, { value: 'exact', label: t('exactTime') }]} />
+          <DatePicker parts={parts} value={options} max={MAX_DATES} startTime={startTime} onStartTime={setStartTime} onChange={setOptions} />
+          {!parts && <Select label={t('length')} value={hours} onChange={setHours}
+            options={['1', '2', '3', '4', '6'].map((h) => ({ value: h, label: `${h}${t('hours')}` }))} />}
           <div className="row"><Button type="submit" disabled={busy || options.length === 0 || options.some((o) => isPast(o, startTime))}>{t('makePoll')}</Button></div>
         </form>
       </main>

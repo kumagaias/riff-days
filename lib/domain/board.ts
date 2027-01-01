@@ -4,7 +4,7 @@ export type Part = 'ok' | 'practice' | 'no'
 export type SongVote = { want: boolean; part: Part | null }
 export type BoardSlot = {
   id: string; poll_id: string; poll: string; starts_at: string; ends_at: string; place: string
-  answers: { name: string; a: Availability; guest: boolean }[]
+  answers: { name: string; a: Availability; guest: boolean; note?: string }[]
 }
 export type BoardSong = { id: string; title: string; artist: string; url: string; chosen: boolean; want: number; ok: number; practice: number; no: number }
 export type BoardData = {

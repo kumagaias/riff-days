@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { DAY_PARTS } from '@/lib/domain/day-part'
 import { useApp } from './providers'
 import { Button } from './ui'
 
@@ -15,12 +16,14 @@ const byDate = (a: Option, b: Option) => a.date.localeCompare(b.date)
 export const isPast = (option: Option, startTime: string) => new Date(`${option.date}T${option.time || startTime}`).getTime() <= Date.now()
 
 /** Tap days to pick them, as many as needed. */
-export function DatePicker({ value, max, startTime, onStartTime, onChange }: {
+export function DatePicker({ value, max, startTime, onStartTime, onChange, parts }: {
   value: Option[]
   max: number
   startTime: string
   onStartTime: (time: string) => void
   onChange: (options: Option[]) => void
+  /** Pick "afternoon" or "evening" for each day instead of clock times. */
+  parts?: boolean
 }) {
   const { t, locale } = useApp()
   const today = dayKey(new Date())
@@ -30,19 +33,28 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange }: {
   const days = Array.from({ length: new Date(year, index + 1, 0).getDate() }, (_, i) => dayKey(new Date(year, index, i + 1)))
   const name = (key: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(toDate(key))
 
+  const added = (date: string): Option[] => (parts
+    ? DAY_PARTS.map((p) => ({ date, time: p.time })).filter((o) => !isPast(o, o.time))
+    : [{ date, time: '' }])
   const toggle = (date: string) => onChange(value.some((o) => o.date === date)
     ? value.filter((o) => o.date !== date)
-    : [...value, { date, time: '' }].sort(byDate))
+    : [...value, ...added(date)].slice(0, max).sort((a, b) => byDate(a, b) || a.time.localeCompare(b.time)))
+  const flip = (date: string, time: string) => onChange(value.some((o) => o.date === date && o.time === time)
+    ? value.filter((o) => o.date !== date || o.time !== time)
+    : [...value, { date, time }].sort((a, b) => byDate(a, b) || a.time.localeCompare(b.time)))
+  const day = (date: string) => name(date, { month: 'short', day: 'numeric', weekday: 'short' })
   const edit = (at: number, time: string) => onChange(value.map((o, i) => (i === at ? { ...o, time } : o)))
 
   return (
     <div className="picker wide">
       <div className="picker-side">
         <p className="muted">{t('pickDates')}</p>
-        <label className="field">
-          <span>{t('startTime')}</span>
-          <input className="control" type="time" required value={startTime} onChange={(e) => onStartTime(e.target.value)} />
-        </label>
+        {!parts && (
+          <label className="field">
+            <span>{t('startTime')}</span>
+            <input className="control" type="time" required value={startTime} onChange={(e) => onStartTime(e.target.value)} />
+          </label>
+        )}
         <div className="calendar">
           <div className="row between">
             <Button variant="ghost" aria-label={t('prevMonth')} disabled={days[0]! <= today} onClick={() => setMonth(new Date(year, index - 1, 1))}>‹</Button>
@@ -67,10 +79,26 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange }: {
       </div>
       <div className="picker-side">
         <p className="muted">{t('chosenDates')} {value.length}/{max}</p>
-        {value.length === 0 ? <p className="slot empty muted">{t('noPicks')}</p> : (
+        {value.length === 0 ? <p className="slot empty muted">{t('noPicks')}</p> : parts ? (
+          <ul className="slots">
+            {[...new Set(value.map((o) => o.date))].map((date) => (
+              <li key={date} className="slot">
+                <strong>{day(date)}</strong>
+                <span className="parts">
+                  {DAY_PARTS.map((p) => {
+                    const on = value.some((o) => o.date === date && o.time === p.time)
+                    return <Button key={p.key} variant="ghost" aria-label={`${day(date)} ${t(p.key)}`} aria-pressed={on}
+                      disabled={!on && (value.length >= max || isPast({ date, time: p.time }, p.time))} onClick={() => flip(date, p.time)}>{t(p.key)}</Button>
+                  })}
+                </span>
+                <Button variant="ghost" aria-label={`${day(date)} ${t('remove')}`} onClick={() => toggle(date)}>×</Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
           <ul className="slots">
             {value.map((o, i) => {
-              const label = name(o.date, { month: 'short', day: 'numeric', weekday: 'short' })
+              const label = day(o.date)
               return (
                 <li key={`${o.date}-${i}`} className="slot">
                   <strong>{label}{isPast(o, startTime) && <small className="warn">{t('pastTime')}</small>}</strong>

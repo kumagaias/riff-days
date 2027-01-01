@@ -1,16 +1,18 @@
 'use client'
+import Link from 'next/link'
 import { mapSearch } from '@/lib/domain/links'
 import { formatDateTime } from '@/lib/domain/time'
 import { safeUrl } from '@/lib/domain/url'
-import { Catalog, ShowPicker } from './catalog'
+import { Catalog } from './catalog'
 import { RecordForm, type Values } from './form'
 import { ExternalLink, type PlanData } from './plan'
 import { useApp } from './providers'
 import { Button } from './ui'
 
 /** What only the organizer can change: options, the deadline, and removing the plan. */
-export function PlanSettings({ plan, call, onDelete }: {
+export function PlanSettings({ plan, manage, call, onDelete }: {
   plan: PlanData
+  manage: string
   call: (fn: string, args: Record<string, unknown>) => Promise<false | undefined>
   onDelete: () => Promise<void>
 }) {
@@ -35,16 +37,15 @@ export function PlanSettings({ plan, call, onDelete }: {
         ]} />
         <p><ExternalLink href={mapSearch('rehearsal studio スタジオ')}>{t('mapSearch')}</ExternalLink></p>
       </details>
-      <details className="card">
-        <summary>{t('addEventOption')}</summary>
-        <ShowPicker action={(e) => <Button onClick={() => call('plan_add', { p_ref: e.id, p_kind: 'event' })}>{t('add')}</Button>} />
-      </details>
-      <details className="card">
-        <summary>{t('deadline')}{plan.deadline && `: ${formatDateTime(plan.deadline, locale, zone)}`}</summary>
+      <section className="card">
+        <div className="row"><Link className="btn ghost" href={`/plan/festivals#${manage}`}>{t('addEventOption')} →</Link></div>
+      </section>
+      <section className="card">
+        {plan.deadline && <p><strong>{t('deadline')}: {formatDateTime(plan.deadline, locale, zone)}</strong></p>}
         <RecordForm submit={t('setDeadline')} onSubmit={(v) => call('plan_deadline', { p_deadline: new Date(String(v.at)).toISOString() })}
           fields={[{ name: 'at', label: t('deadline'), type: 'datetime-local', required: true }]} />
         {plan.deadline && <Button variant="ghost" onClick={() => call('plan_deadline', { p_deadline: null })}>{t('clearDeadline')}</Button>}
-      </details>
+      </section>
       <div className="row end">
         <Button variant="danger" onClick={async () => { if (await confirm(t('deletePlanWarn'))) await onDelete() }}>{t('deletePlan')}</Button>
       </div>

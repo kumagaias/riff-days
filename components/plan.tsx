@@ -1,9 +1,9 @@
 'use client'
 import type { ReactNode } from 'react'
 import type { BoardSlot } from '@/lib/domain/board'
-import { formatDateTime } from '@/lib/domain/time'
 import { safeUrl } from '@/lib/domain/url'
 import { useApp } from './providers'
+import { useSlotName } from './slot-when'
 
 export type Candidate = { id: string; kind: 'studio' | 'event'; label: string; url: string; votes: number }
 export type PlanData = { title: string; slots: BoardSlot[]; candidates: Candidate[]; chosen_slot: string | null; chosen_candidate: string | null; deadline: string | null; comments: { name: string; comment: string }[] }
@@ -15,15 +15,15 @@ export function ExternalLink({ href, children, className }: { href: string; chil
 
 /** What the organizer settled on, with the official page to book. */
 export function Decided({ plan }: { plan: PlanData }) {
-  const { t, locale } = useApp()
+  const { t } = useApp()
+  const slotName = useSlotName()
   const slot = plan.slots.find((s) => s.id === plan.chosen_slot)
   if (!slot) return null
   const studio = plan.candidates.find((c) => c.id === plan.chosen_candidate)
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   return (
     <div className="next" role="status">
       <span>{t('decidedTitle')}</span>
-      <strong>{formatDateTime(slot.starts_at, locale, zone)}</strong>
+      <strong>{slotName(slot)}</strong>
       {studio && <span>{studio.label}</span>}
       {studio?.url && (studio.kind === 'event'
         ? <ExternalLink className="btn primary" href={studio.url}>{t('officialPage')}</ExternalLink>

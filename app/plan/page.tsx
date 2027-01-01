@@ -1,36 +1,27 @@
 'use client'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { Header } from '@/components/brand'
 import { must, useLoad } from '@/components/data'
 import { Loaded } from '@/components/list'
 import { Candidates, Decided, type PlanData } from '@/components/plan'
 import { Claim } from '@/components/plan-claim'
+import { PlanResults } from '@/components/plan-results'
 import { PlanSettings } from '@/components/plan-settings'
+import { forgetPlanToken, usePlanToken } from '@/components/plan-token'
 import { useApp } from '@/components/providers'
-import { Dates } from '@/components/session-board/dates'
 import { Button } from '@/components/ui'
 import { backend } from '@/lib/backend'
 
-const STORE = 'riffdays.plan'
-const subscribe = (fn: () => void) => { window.addEventListener('hashchange', fn); return () => window.removeEventListener('hashchange', fn) }
-// The management token stays in the fragment, which browsers never send to a server.
-// A copy in this tab survives the trip through sign-in.
-const readToken = () => window.location.hash.slice(1) || window.sessionStorage.getItem(STORE) || ''
-
 /** The organizer's page of an account-free plan. */
 export default function Plan() {
-  const manage = useSyncExternalStore(subscribe, readToken, () => null)
+  const manage = usePlanToken()
   const { t, fail, toast } = useApp()
-  const router = useRouter()
   const [claimed, setClaimed] = useState(false)
   const [deleted, setDeleted] = useState(false)
   const state = useLoad(async () => (manage
     ? must<PlanData & { token: string }>(backend().rpc('plan_get', { p_manage: manage }))
     : null), [manage])
-
-  useEffect(() => { if (manage) window.sessionStorage.setItem(STORE, manage) }, [manage])
 
   async function run(action: () => Promise<unknown>) {
     try { await action(); state.reload() } catch (error) { fail(error); return false }
@@ -66,13 +57,11 @@ export default function Plan() {
                       {'share' in navigator && <Button variant="ghost" onClick={() => void navigator.share({ title: plan.title, url: answer }).catch(() => {})}>{t('shareAction')}</Button>}
                       <Link className="btn ghost" href={`/p/${plan.token}`}>{t('answerAsMe')}</Link>
                     </div>
-                    <Dates data={{ slots: plan.slots, me: null }} timezone={Intl.DateTimeFormat().resolvedOptions().timeZone}
-                      onAnswer={() => router.push(`/p/${plan.token}`)}
-                      extra={(s) => (
-                        <Button aria-pressed={s.id === plan.chosen_slot} onClick={() => call('plan_decide', { p_item: s.id, p_on: s.id !== plan.chosen_slot })}>
-                          {t(s.id === plan.chosen_slot ? 'undo' : 'decide')}
-                        </Button>
-                      )} />
+                    <PlanResults plan={plan} action={(s) => (
+                      <Button aria-pressed={s.id === plan.chosen_slot} onClick={() => call('plan_decide', { p_item: s.id, p_on: s.id !== plan.chosen_slot })}>
+                        {t(s.id === plan.chosen_slot ? 'undo' : 'decide')}
+                      </Button>
+                    )} />
                     <Candidates plan={plan} action={(c) => (
                       <>
                         <Button aria-pressed={c.id === plan.chosen_candidate} onClick={() => call('plan_decide', { p_item: c.id, p_on: c.id !== plan.chosen_candidate })}>
@@ -81,10 +70,10 @@ export default function Plan() {
                         <Button variant="ghost" onClick={() => call('plan_remove', { p_candidate: c.id })}>{t('remove')}</Button>
                       </>
                     )} />
-                    <PlanSettings plan={plan} call={call} onDelete={async () => {
-                      try { await must(backend().rpc('plan_delete', { p_manage: manage })); window.sessionStorage.removeItem(STORE); setDeleted(true) } catch (error) { fail(error) }
+                    <PlanSettings plan={plan} manage={manage!} call={call} onDelete={async () => {
+                      try { await must(backend().rpc('plan_delete', { p_manage: manage })); forgetPlanToken(); setDeleted(true) } catch (error) { fail(error) }
                     }} />
-                    {plan.chosen_slot && <Claim manage={manage!} onDone={() => { window.sessionStorage.removeItem(STORE); setClaimed(true) }} />}
+                    {plan.chosen_slot && <Claim manage={manage!} onDone={() => { forgetPlanToken(); setClaimed(true) }} />}
                   </>
                 )
               }}

@@ -181,3 +181,8 @@ main.auth-page { max-width: 400px; padding-top: 48px; }
 .country-pick .control { width: auto; gap: 6px; white-space: nowrap; }
 .country-pick ul[role='listbox'] { right: 0; left: auto; min-width: 220px; }
 @media (max-width: 479px) { .header .brand { font-size: 1.35rem; } .header > .row { gap: 6px; } .header .btn, .header .country-pick .control { padding-inline: 10px; } }
+.answer-form { display: grid; gap: 16px; }
+.reply { display: flex; flex-wrap: wrap; gap: 8px; } .reply .control { flex: 1 1 12em; min-width: 0; width: auto; }
+.tally { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; } .tally strong { font-size: 1.25em; }
+.matrix td small { display: block; color: var(--muted); white-space: normal; max-width: 12em; margin-inline: auto; }
+.parts { display: flex; gap: 8px; }

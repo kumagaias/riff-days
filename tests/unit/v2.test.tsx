@@ -205,6 +205,8 @@ describe('v2 follow-up', () => {
     const { default: NewPoll } = await import('@/app/new/page')
     render(<Providers><NewPoll /></Providers>)
     const today = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date())
+    await act(async () => { fireEvent.click(screen.getByRole('combobox', { name: /Times/ })) })
+    await press('Exact times')
     fill('Title', 'Tonight')
     await press(today)
     await act(async () => { fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '00:00' } }) })
@@ -269,16 +271,23 @@ describe('v2 follow-up', () => {
     window.location.hash = '#manage-token'
     const { default: Plan } = await import('@/app/plan/page')
     render(<Providers><Plan /></Providers>)
-    await shown('Sample Fest')
-    const add = screen.getAllByRole('button', { name: 'Add' })
-    await act(async () => { fireEvent.click(add.find((b) => b.closest('li')?.textContent?.includes('Sample Fest'))!) })
-    expect(args('rpc.plan_add')[0]).toMatchObject({ p_ref: 'ev1', p_kind: 'event' })
+    await shown(/Add a festival or show/)
     fill('Answers close', '2027-02-01T12:00')
     await submit('Set the deadline')
     expect(args('rpc.plan_deadline')[0]).toMatchObject({ p_manage: 'manage-token' })
     await press('Delete this plan')
     await press('Confirm')
     await shown('Plan deleted')
+  })
+
+  it('the organizer picks a festival on its own page', async () => {
+    window.location.hash = '#manage-token'
+    const { default: Add } = await import('@/app/plan/festivals/page')
+    render(<Providers><Add /></Providers>)
+    await shown('Sample Fest')
+    const add = screen.getAllByRole('button', { name: 'Add' })
+    await act(async () => { fireEvent.click(add.find((b) => b.closest('li')?.textContent?.includes('Sample Fest'))!) })
+    expect(args('rpc.plan_add')[0]).toMatchObject({ p_manage: 'manage-token', p_ref: 'ev1', p_kind: 'event' })
   })
 
   it('an answerer sees the deadline and leaves a comment', async () => {
@@ -288,7 +297,7 @@ describe('v2 follow-up', () => {
     await shown('See you')
     await shown(/Answers are closed/)
     fill('Comment (optional)', 'Late')
-    await submit('Send comment')
+    await submit('Update answers')
     expect(args('rpc.quick_answer')[0]).toMatchObject({ p_comment: 'Late' })
   })
 
