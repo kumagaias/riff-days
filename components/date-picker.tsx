@@ -11,6 +11,9 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d
 const toDate = (key: string) => new Date(`${key}T00:00`)
 const byDate = (a: Option, b: Option) => a.date.localeCompare(b.date)
 
+/** A day can still be picked today, but not a time that has already gone by. */
+export const isPast = (option: Option, startTime: string) => new Date(`${option.date}T${option.time || startTime}`).getTime() <= Date.now()
+
 /** Tap days to pick them, as many as needed. */
 export function DatePicker({ value, max, startTime, onStartTime, onChange }: {
   value: Option[]
@@ -70,7 +73,7 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange }: {
               const label = name(o.date, { month: 'short', day: 'numeric', weekday: 'short' })
               return (
                 <li key={`${o.date}-${i}`} className="slot">
-                  <strong>{label}</strong>
+                  <strong>{label}{isPast(o, startTime) && <small className="warn">{t('pastTime')}</small>}</strong>
                   <input className="control slot-time" type="time" aria-label={`${label} ${t('startTime')}`} value={o.time || startTime} onChange={(e) => edit(i, e.target.value)} />
                   <Button variant="ghost" disabled={value.length >= max} aria-label={`${label} ${t('anotherTime')}`}
                     onClick={() => onChange([...value.slice(0, i + 1), { date: o.date, time: '' }, ...value.slice(i + 1)])}>＋</Button>

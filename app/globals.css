@@ -153,3 +153,4 @@ h1 { word-break: auto-phrase; }
   .event-body .btn { padding-inline: 10px; }
 }
 .menu > summary.btn::after { content: none; } .event-body strong { white-space: nowrap; }
+.slot small { display: block; font-weight: 400; }

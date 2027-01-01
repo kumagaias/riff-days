@@ -160,6 +160,17 @@ describe('v2', () => {
 })
 
 describe('v2 follow-up', () => {
+  it('does not offer a time that has already gone by today', async () => {
+    const { default: NewPoll } = await import('@/app/new/page')
+    render(<Providers><NewPoll /></Providers>)
+    const today = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date())
+    fill('Title', 'Tonight')
+    await press(today)
+    await act(async () => { fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '00:00' } }) })
+    await shown('Already past')
+    expect((screen.getByRole('button', { name: 'Create the link' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('finds clashes and shared free time, and lets a member pick acts', async () => {
     const act = (id: string, starts: string, ends: string, who: string[] = []) => ({ id, day: '2027-09-11', starts, ends, artist: `Act ${id}`, stage: 'Green', created_by: 'u1', fest_wants: who.map((user_id) => ({ user_id })) })
     const acts = [act('A', '12:00:00', '13:00:00', ['u1']), act('B', '12:30:00', '13:30:00', ['u1']), act('C', '15:00:00', '16:00:00'), act('D', '16:00:00', '17:00:00', ['u1'])]

@@ -1,6 +1,6 @@
 'use client'
 import { useState, type FormEvent } from 'react'
-import { DatePicker, type Option } from '../date-picker'
+import { DatePicker, isPast, type Option } from '../date-picker'
 import { useApp } from '../providers'
 import { Button, Select } from '../ui'
 
@@ -27,7 +27,7 @@ export function AddDates({ onAdd }: { onAdd: (starts: string[], hours: number) =
       <form className="form" onSubmit={add}>
         <DatePicker value={options} max={MAX} startTime={startTime} onStartTime={setStartTime} onChange={setOptions} />
         <Select label={t('length')} value={hours} onChange={setHours} options={['1', '2', '3', '4', '6'].map((h) => ({ value: h, label: `${h}${t('hours')}` }))} />
-        <div className="row"><Button type="submit" disabled={busy || options.length === 0}>{t('addChosen')}</Button></div>
+        <div className="row"><Button type="submit" disabled={busy || options.length === 0 || options.some((o) => isPast(o, startTime))}>{t('addChosen')}</Button></div>
       </form>
     </details>
   )

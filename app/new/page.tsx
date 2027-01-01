@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { Header } from '@/components/brand'
 import { must } from '@/components/data'
-import { DatePicker, type Option } from '@/components/date-picker'
+import { DatePicker, isPast, type Option } from '@/components/date-picker'
 import { useApp } from '@/components/providers'
 import { Button, Select } from '@/components/ui'
 import { backend } from '@/lib/backend'
@@ -44,7 +44,7 @@ export default function NewPoll() {
           <DatePicker value={options} max={MAX_DATES} startTime={startTime} onStartTime={setStartTime} onChange={setOptions} />
           <Select label={t('length')} value={hours} onChange={setHours}
             options={['1', '2', '3', '4', '6'].map((h) => ({ value: h, label: `${h}${t('hours')}` }))} />
-          <div className="row"><Button type="submit" disabled={busy || options.length === 0}>{t('makePoll')}</Button></div>
+          <div className="row"><Button type="submit" disabled={busy || options.length === 0 || options.some((o) => isPast(o, startTime))}>{t('makePoll')}</Button></div>
         </form>
       </main>
     </>
