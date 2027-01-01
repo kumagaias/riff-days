@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { DATE_ONLY, DAY_PARTS } from '@/lib/domain/day-part'
 import { useApp } from './providers'
 import { Button } from './ui'
@@ -15,6 +15,8 @@ const byDate = (a: Option, b: Option) => a.date.localeCompare(b.date)
 /** A day can still be picked today, but not a time that has already gone by. */
 export const isPast = (option: Option, startTime: string) => new Date(`${option.date}T${option.time === DATE_ONLY ? '23:59' : option.time || startTime}`).getTime() <= Date.now()
 
+const never = () => () => {}
+
 /** Tap days to pick them, as many as needed. */
 export function DatePicker({ value, max, startTime, onStartTime, onChange, parts }: {
   value: Option[]
@@ -26,7 +28,8 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange, parts
   parts?: boolean
 }) {
   const { t, locale } = useApp()
-  const today = dayKey(new Date())
+  // Empty while prerendering: the day is the visitor's, not the build's.
+  const today = useSyncExternalStore(never, () => dayKey(new Date()), () => '')
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const year = month.getFullYear()
   const index = month.getMonth()
@@ -46,6 +49,8 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange, parts
   }
   const day = (date: string) => name(date, { month: 'short', day: 'numeric', weekday: 'short' })
   const edit = (at: number, time: string) => onChange(value.map((o, i) => (i === at ? { ...o, time } : o)))
+
+  if (!today) return <div className="picker wide" />
 
   return (
     <div className="picker wide">

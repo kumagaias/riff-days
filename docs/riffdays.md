@@ -33,7 +33,7 @@
 - 未実装：Googleログイン（OAuthクライアントの登録が必要）、割り勘などのP2、D03・G03（権利と安全の審査が必要）。日本のフェス掲載は11件。
 - 掲載データは手作業で追加する（`migrations/`）。各行に出典URLと確認日がある。
 - 載せるのは公式ページにある事実（名称、日付、会場、駅、部屋数、公式URL）だけにする。紹介文、写真、ロゴ、他社サイトの一覧は写さない。位置は駅や会場のおおよその座標。
-- `make catalog-check`（GitHub Actionsの`catalog-check`も同じ）が公式ページの新しい店舗ページと日付を報告する。確認してから`migrations/`に追加し、`node scripts/catalog-check.mjs --update`で記録する。飲食店の情報は集めず、地図の検索を開く。
+- `make catalog-check` が公式ページの新しい店舗ページと今日以降の日付を報告する。GitHub Actionsの`catalog-check`が毎週月曜9時（日本時間）に実行し、確認するものがあると失敗して通知する。確認してから`migrations/`に追加し、`node scripts/catalog-check.mjs --update`で記録する。飲食店の情報は集めず、地図の検索を開く。
 
 ---
 

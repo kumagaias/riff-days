@@ -1,6 +1,9 @@
 name: catalog-check
-# Run by hand. The report is in the run's summary; nothing is written to the repository.
+# Every Monday 09:00 JST. A run fails when there is something to look at, so GitHub mails the
+# owner; the report is in the run's summary. Nothing is written to the repository.
 on:
+  schedule:
+    - cron: '0 0 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,4 +19,4 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node scripts/catalog-check.mjs
+      - run: node scripts/catalog-check.mjs --fail

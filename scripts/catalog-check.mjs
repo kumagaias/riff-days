@@ -4,16 +4,22 @@
 // page before anything is added to the catalog (a new file in migrations/).
 //   node scripts/catalog-check.mjs            report
 //   node scripts/catalog-check.mjs --update   report and record what is there now
+//   node scripts/catalog-check.mjs --fail     exit 1 when there is something to look at
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const AGENT = 'catalog-check'
 const DATES = /20[2-9]\d\s*(?:年\s*\d{1,2}\s*月\s*\d{1,2}\s*日|[./]\s*\d{1,2}\s*[./]\s*\d{1,2})/g
 
-/** The branch links or dates on a page, without repeats, in a stable order. */
-export function extract(html, source) {
-  const found = html.match(source.kind === 'studios' ? new RegExp(source.match, 'g') : DATES) ?? []
-  return [...new Set(found.map((x) => x.replace(/\s/g, '')))].sort()
+const isoDay = (date) => date.match(/\d+/g).map((n, i) => n.padStart(i ? 2 : 4, '0')).join('-')
+
+/** The branch links, or the dates from today on, without repeats and in a stable order. */
+export function extract(html, source, today) {
+  const studios = source.kind === 'studios'
+  const found = html.match(studios ? new RegExp(source.match, 'g') : DATES) ?? []
+  const all = [...new Set(found.map((x) => x.replace(/\s/g, '')))].sort()
+  // Past dates are old news items.
+  return studios ? all : all.filter((x) => isoDay(x) >= today)
 }
 
 export function changes(before, now) {
@@ -40,7 +46,8 @@ async function get(url) {
   return new TextDecoder(head.match(/charset=["']?([\w-]+)/i)?.[1] ?? 'utf-8').decode(bytes)
 }
 
-async function main(update) {
+async function main(update, fail) {
+  const today = new Date().toISOString().slice(0, 10)
   const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url))
   const sources = JSON.parse(readFileSync(at('data/catalog-sources.json'), 'utf8'))
   const seen = existsSync(at('data/catalog-seen.json')) ? JSON.parse(readFileSync(at('data/catalog-seen.json'), 'utf8')) : {}
@@ -50,8 +57,10 @@ async function main(update) {
       const url = new URL(source.url)
       const robots = await get(new URL('/robots.txt', url)).catch(() => '')
       if (disallowed(robots, url.pathname)) throw new Error('robots.txt disallows it')
-      const now = extract(await get(url), source)
-      const { added, removed } = changes(seen[source.url] ?? [], now)
+      const now = extract(await get(url), source, today)
+      // A date that has gone by drops off by itself.
+      const before = (seen[source.url] ?? []).filter((x) => source.kind === 'studios' || isoDay(x) >= today)
+      const { added, removed } = changes(before, now)
       if (added.length || removed.length) report.push(`- ${source.name} <${source.url}>`, ...added.map((x) => `  - new: ${x}`), ...removed.map((x) => `  - gone: ${x}`))
       seen[source.url] = now
     } catch (error) { report.push(`- ${source.name} <${source.url}>: could not read (${error.message})`) }
@@ -61,6 +70,7 @@ async function main(update) {
   console.log(text)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Catalog check\n\n${text}\n`)
   if (update) writeFileSync(at('data/catalog-seen.json'), `${JSON.stringify(seen, null, 2)}\n`)
+  if (fail && report.length) process.exitCode = 1
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.includes('--update'))
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.includes('--update'), process.argv.includes('--fail'))
