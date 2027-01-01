@@ -70,9 +70,10 @@ export function DatePicker({ value, max, startTime, onStartTime, onChange, parts
               const picked = value.some((o) => o.date === date)
               return (
                 <button key={date} type="button" className="day" style={i === 0 ? { gridColumnStart: toDate(date).getDay() + 1 } : undefined}
-                  aria-pressed={picked} aria-label={name(date, { year: 'numeric', month: 'long', day: 'numeric' })}
+                  aria-current={date === today ? 'date' : undefined} aria-pressed={picked} aria-label={name(date, { year: 'numeric', month: 'long', day: 'numeric' })}
                   disabled={date < today || (!picked && value.length >= max)} onClick={() => toggle(date)}>
                   {i + 1}
+                  {date === today && <small aria-hidden="true">{t('today')}</small>}
                 </button>
               )
             })}

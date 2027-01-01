@@ -111,7 +111,7 @@ details[open] > summary::after { content: '▴'; }
 .show > span:first-child { display: grid; } .show strong { font-size: 1.15rem; } .date { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 700; font-size: .9rem; }
 .header .links { display: flex; gap: 20px; margin-right: auto; } .header .links a { color: var(--text); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; } .header .links a[aria-current] { color: var(--accent); }
 @media (max-width: 719px) { .header { flex-wrap: wrap; height: auto; padding-block: 8px 0; gap: 0 16px; } .header .links { order: 3; width: 100%; justify-content: flex-start; gap: 24px; margin: 0; } }
-.shell .header .links { display: none; }
+/* The shell adds a sidebar under the same header; on a phone the header's second row scrolls away with the page. */
 main.landing { max-width: 1040px; gap: 48px; padding-top: 24px; }
 .notes { flex-basis: 100%; font-weight: 400; }
 .stageshot { display: grid; gap: 20px; } .stageshot img { width: 100%; height: auto; border-radius: var(--radius); }
@@ -124,6 +124,8 @@ h1 { word-break: auto-phrase; }
 .picker { display: grid; gap: 20px; align-items: start; } .picker p { margin: 0; }
 .picker-side { display: grid; gap: 12px; min-width: 0; }
 .calendar { display: grid; gap: 12px; }
+.day[aria-current] { border: 2px solid var(--accent); font-weight: 800; }
+.day small { display: block; font-size: .65rem; line-height: 1.1; }
 .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .day { min-height: 44px; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); color: var(--text); font: inherit; cursor: pointer; }
 .day[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 900; }
@@ -188,7 +190,7 @@ main.auth-page { max-width: 400px; padding-top: 48px; }
 .tallies th, .tallies td { border: 1px solid var(--line); padding: 8px; vertical-align: top; text-align: center; overflow-wrap: anywhere; }
 .tallies th:first-child { width: 46%; text-align: left; } .tallies .best { background: var(--surface); }
 .tallies .when { margin-bottom: 8px; } .tallies td strong { font-size: 1.25em; display: block; } .tallies td small { display: block; }
-.parts { display: flex; gap: 8px; }
+.parts { display: flex; gap: 6px; } .parts .btn { min-width: 44px; padding-inline: 12px; } .slot { flex-wrap: wrap; justify-content: flex-end; }
 .tallies .btn { max-width: 100%; padding-inline: 10px; }
 .submit-big { display: flex; justify-content: center; } .submit-big .btn { width: 100%; max-width: 420px; min-height: 60px; font-size: 1.2rem; }
 .title-row { display: flex; align-items: center; gap: 12px; } .title-row h1 { min-width: 0; overflow-wrap: anywhere; }

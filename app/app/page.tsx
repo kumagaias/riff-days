@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { List, Loaded } from '@/components/list'
 import { useLoad } from '@/components/data'
+import { OpenPlans } from '@/components/open-plans'
 import { PracticeNext } from '@/components/practice'
 import { useApp } from '@/components/providers'
 import { useSession } from '@/components/session'
@@ -20,6 +21,7 @@ export default function Home() {
   return (
     <>
       <h1>{profile.display_name}</h1>
+      <OpenPlans />
       <Loaded state={state}>
         {({ bands, plans, unanswered }) => (
           <>

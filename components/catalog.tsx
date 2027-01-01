@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { backend } from '@/lib/backend'
 import { mapSearch, matches } from '@/lib/domain/links'
-import { flag, nearest, type Point } from '@/lib/domain/shows'
+import { flag, nearest, nearStation, stationPoint, type Point } from '@/lib/domain/shows'
 import { useCountry } from './country'
 import { must, useLoad } from './data'
 import { Loaded } from './list'
@@ -60,6 +60,7 @@ export function Catalog({ action, needPlace }: {
   return (
     <>
       <SearchFilters label={t('keyword')} query={query} onQuery={setQuery} />
+      {!needPlace && !here && <div className="row"><Button variant="ghost" onClick={() => order('near')}>{t('useHere')}</Button></div>}
       {needPlace && !here && !query.trim() ? (
         <>
           <p className="muted">{t('whereHint')}</p>
@@ -67,8 +68,11 @@ export function Catalog({ action, needPlace }: {
         </>
       ) : <Loaded state={state}>
         {(all) => {
-          const found = all.filter((s) => (!country || s.country === country) && matches([s.name, s.city, s.station, s.features], query))
-          if (here) found.sort((a, b) => nearest(here, a) - nearest(here, b))
+          // A station name also brings in the studios around that station, closest first.
+          const station = stationPoint(query, all)
+          const found = all.filter((s) => (!country || s.country === country) && (matches([s.name, s.city, s.station, s.features], query) || nearStation(station, s)))
+          const from = here ?? station
+          if (from) found.sort((a, b) => nearest(from, a) - nearest(from, b))
           return (
             <>
               <ResultBar count={found.length} unit="countStudios" sort={sort} sorts={['name', 'near']} onSort={order} />
@@ -80,6 +84,7 @@ export function Catalog({ action, needPlace }: {
                     meta={<>{[s.city, s.features].filter(Boolean).join(' ・ ')}<Distance here={here} places={s.places} /></>}
                     source={<><ExternalLink href={s.source_url}>{t('sourcePage')}</ExternalLink> ・ {t('checkedOn')} {s.verified_on}</>}>
                     {action?.(s)}<ExternalLink className="btn ghost" href={s.booking_url}>{t('bookingPage')}</ExternalLink>
+                    <ExternalLink className="btn ghost" href={mapSearch(`${s.station} 居酒屋`)}>{t('barsNearby')}</ExternalLink>
                   </ResultCard>
                 ))}
                 {!found.length && <li>{t('noResults')}</li>}
@@ -88,7 +93,8 @@ export function Catalog({ action, needPlace }: {
           )
         }}
       </Loaded>}
-      <p><ExternalLink href={mapSearch(`${query} rehearsal studio スタジオ`)}>{t('mapSearch')}</ExternalLink></p>
+      <p className="row"><ExternalLink href={mapSearch(`${query} rehearsal studio スタジオ`)}>{t('mapSearch')}</ExternalLink>
+        <ExternalLink href={mapSearch(`${query} 居酒屋`.trim())}>{t('barSearch')}</ExternalLink></p>
     </>
   )
 }

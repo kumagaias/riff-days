@@ -60,7 +60,6 @@ describe('next session', () => {
     const { default: NewPoll } = await import('@/app/new/page')
     render(<Providers><NewPoll /></Providers>)
     await shown('New date poll')
-    await act(async () => { fireEvent.click(screen.getByRole('combobox', { name: /Times/ })) })
     await press('Exact times')
     fill('Title', 'February')
     while (!screen.queryByRole('button', { name: 'February 13, 2027' })) await press('Next month')

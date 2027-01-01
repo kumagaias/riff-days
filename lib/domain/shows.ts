@@ -15,6 +15,17 @@ export function distanceKm([lat1, lon1]: Point, [lat2, lon2]: Point): number {
 /** Distance to the closest venue of a show, or Infinity when none is known. */
 export const nearest = (here: Point, show: { places?: Point[] }) => Math.min(Infinity, ...(show.places ?? []).map((p) => distanceKm(here, p)))
 
+const STATION_KM = 3
+const bare = (station: string) => station.trim().replace(/駅$/, '')
+
+/** The position of a station some listing is under, so that a station name also finds its neighbours. */
+export function stationPoint(query: string, listed: { station: string; places?: Point[] }[]): Point | null {
+  const name = bare(query)
+  return (name && listed.find((s) => bare(s.station) === name)?.places?.[0]) || null
+}
+
+export const nearStation = (station: Point | null, show: { places?: Point[] }) => station !== null && nearest(station, show) <= STATION_KM
+
 export function sortShows<T extends Sortable>(shows: T[], sort: Sort, here: Point | null): T[] {
   const soon = (a: T, b: T) => (a.start_date ?? '9999').localeCompare(b.start_date ?? '9999')
   const by = {

@@ -5,7 +5,7 @@ import { Card } from '@/components/ui'
 
 export default function More() {
   const { t } = useApp()
-  const links = [['/app/music', 'personalSongs'], ['/app/studios', 'studios'], ['/app/tools/tuner', 'tuner'], ['/app/tools/metronome', 'metronome'], ['/app/settings', 'settings']] as const
+  const links = [['/app/music', 'personalSongs'], ['/app/tools/tuner', 'tuner'], ['/app/tools/metronome', 'metronome'], ['/app/settings', 'settings']] as const
   return (
     <>
       <h1>{t('more')}</h1>

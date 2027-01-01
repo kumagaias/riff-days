@@ -199,7 +199,6 @@ describe('v2 follow-up', () => {
     const { default: NewPoll } = await import('@/app/new/page')
     render(<Providers><NewPoll /></Providers>)
     const today = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date())
-    await act(async () => { fireEvent.click(screen.getByRole('combobox', { name: /Times/ })) })
     await press('Exact times')
     fill('Title', 'Tonight')
     await press(today)
@@ -315,6 +314,15 @@ describe('v2 follow-up', () => {
     render(<Providers><AppShell><Calendar /></AppShell></Providers>)
     await shown('Collecting answers')
     expect((screen.getAllByRole('link', { name: 'February' }).pop() as HTMLAnchorElement).getAttribute('href')).toBe('/plan#manage-token')
+  })
+
+  it('a station name also finds the studios around that station, closest first', async () => {
+    const { stationPoint, nearStation } = await import('@/lib/domain/shows')
+    const listed = [{ station: '恵比寿駅', places: [[35.647, 139.71] as [number, number]] }, { station: '渋谷駅', places: [[35.658, 139.702] as [number, number]] }, { station: '心斎橋駅', places: [[34.675, 135.501] as [number, number]] }]
+    const ebisu = stationPoint('恵比寿', listed)
+    expect(listed.filter((s) => nearStation(ebisu, s)).map((s) => s.station)).toEqual(['恵比寿駅', '渋谷駅'])
+    expect(stationPoint('', listed)).toBeNull()
+    expect(nearStation(stationPoint('新宿', listed), listed[0]!)).toBe(false)
   })
 
   it('an answerer sees the deadline and leaves a comment', async () => {

@@ -49,8 +49,11 @@ export default function NewPoll() {
             <span>{t('pollName')}</span>
             <input className="control" required maxLength={80} value={title} placeholder={t('pollNameHint')} onChange={(e) => setTitle(e.target.value)} />
           </label>
-          <Select label={t('howTime')} value={mode} onChange={(next) => { setMode(next); setOptions([]) }}
-            options={[{ value: 'parts', label: t('roughTime') }, { value: 'exact', label: t('exactTime') }]} />
+          <div className="chips wide" role="group" aria-label={t('howTime')}>
+            {(['parts', 'exact'] as const).map((value) => (
+              <button key={value} type="button" className="chip" aria-pressed={mode === value} onClick={() => { if (mode !== value) { setMode(value); setOptions([]) } }}>{t(value === 'parts' ? 'roughTime' : 'exactTime')}</button>
+            ))}
+          </div>
           <DatePicker parts={parts} value={options} max={MAX_DATES} startTime={startTime} onStartTime={setStartTime} onChange={setOptions} />
           {!parts && <Select label={t('length')} value={hours} onChange={setHours}
             options={['1', '2', '3', '4', '6'].map((h) => ({ value: h, label: `${h}${t('hours')}` }))} />}

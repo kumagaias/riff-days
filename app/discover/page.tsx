@@ -1,12 +1,12 @@
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
-import { Header } from '@/components/brand'
 import { must, useLoad } from '@/components/data'
 import { Interest } from '@/components/interest'
 import { Loaded } from '@/components/list'
 import { ExternalLink } from '@/components/plan'
 import { useCountry } from '@/components/country'
+import { PublicFrame } from '@/components/public-frame'
 import { signedInBands } from '@/components/plan-claim'
 import { useApp } from '@/components/providers'
 import { Chips, ResultBar, SearchFilters, useSort } from '@/components/search'
@@ -55,9 +55,7 @@ export default function Discover() {
   )
 
   return (
-    <>
-      <Header />
-      <main>
+    <PublicFrame>
         <h1>{t('findShows')}</h1>
         <p className="muted">{t('discoverNote')}</p>
         <SearchFilters label={t('eventKeyword')} query={query} onQuery={change(setQuery)}>
@@ -94,7 +92,6 @@ export default function Discover() {
         {bands.data === null && <p className="notice">{t('signInToKeep')} <Link href="/auth?next=/discover">{t('signIn')}</Link></p>}
         {bands.data && <Bookmarks />}
         <p><ExternalLink href={webSearch(`${query || 'music festival'} ${country} ${since.slice(0, 4)}`)}>{t('webSearch')}</ExternalLink></p>
-      </main>
-    </>
+    </PublicFrame>
   )
 }
